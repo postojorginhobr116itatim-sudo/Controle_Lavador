@@ -469,6 +469,64 @@
     </div>
   </div>
 
+  <!-- MODAL EDITAR LANÇAMENTO NA FILA -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="pencil" class="w-4 h-4 text-sky-600"></i> Editar lançamento da fila
+        </h3>
+        <button id="edit-close" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="edit-form" class="space-y-3">
+        <input id="edit-id" type="hidden">
+        <input id="edit-status" type="hidden">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Placa</label>
+            <input id="edit-plate" type="text" maxlength="8" required class="w-full uppercase font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
+            <input id="edit-valor" type="text" inputmode="decimal" required class="w-full font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Serviço</label>
+            <select id="edit-servico" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-xs font-semibold">
+              <option value="LAVACAO">Lavação</option>
+              <option value="LUBRIFICACAO">Lubrificação</option>
+              <option value="AMBOS">Lavação + Lub.</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Chefe responsável</label>
+            <select id="edit-resp" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-xs font-semibold">
+              <option value="">— Selecione —</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Lubrificador</label>
+          <select id="edit-lub" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 bg-white text-xs font-medium">
+            <option value="">— Nenhum —</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Observação</label>
+          <input id="edit-obs" type="text" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-xs focus:border-slate-900 focus:outline-none">
+        </div>
+        <div class="flex gap-2 justify-end pt-1">
+          <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button id="edit-save-btn" type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL CONFIRMAÇÃO -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -889,6 +947,7 @@
           <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
             ${nextAct ? `<button type="button" data-adv-id="${CL_UTILS.escapeHtml(r.id)}" data-adv-next="${nextAct.next}"
               class="btn-adv px-3 py-2 rounded-xl ${nextAct.cls} text-white text-xs font-bold">${nextAct.label}</button>` : ''}
+            <button type="button" data-edit-id="${CL_UTILS.escapeHtml(r.id)}" title="Editar lançamento" class="btn-edit-q px-2.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
             <button type="button" data-pay-id="${CL_UTILS.escapeHtml(r.id)}" data-pay-plate="${CL_UTILS.escapeHtml(r.plate)}" data-pay-val="${r.valor}"
               class="btn-pay px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
               Pagar
@@ -1312,6 +1371,83 @@
     renderAll = function() {
       _origRenderAll();
       renderNfList();
+    };
+
+    function openEditModal(rec) {
+      document.getElementById('edit-id').value = rec.id;
+      document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
+      document.getElementById('edit-plate').value = rec.plate;
+      document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
+      document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
+      document.getElementById('edit-obs').value = rec.obs || '';
+
+      const respSel = document.getElementById('edit-resp');
+      const chefesList = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
+      respSel.innerHTML = '<option value="">— Sem chefe —</option>' +
+        chefesList.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      if (rec.responsavel && !chefesList.some(c => c.nome === rec.responsavel)) {
+        respSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.responsavel)}">${CL_UTILS.escapeHtml(rec.responsavel)}</option>`;
+      }
+      respSel.value = rec.responsavel || '';
+
+      const lubSel = document.getElementById('edit-lub');
+      const lubsList = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
+      lubSel.innerHTML = '<option value="">— Nenhum —</option>' +
+        lubsList.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
+      if (rec.lubrificador && !lubsList.some(l => l.nome === rec.lubrificador)) {
+        lubSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.lubrificador)}">${CL_UTILS.escapeHtml(rec.lubrificador)}</option>`;
+      }
+      lubSel.value = rec.lubrificador || '';
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    const closeEditModal = () => document.getElementById('edit-modal').classList.add('hidden');
+    document.getElementById('edit-close').onclick = closeEditModal;
+    document.getElementById('edit-cancel').onclick = closeEditModal;
+    document.getElementById('edit-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const plate = CL_UTILS.normalizePlate(document.getElementById('edit-plate').value);
+      const valor = CL_UTILS.parseBRL(document.getElementById('edit-valor').value);
+      if (plate.length < 7) { CL_UTILS.showToast('Digite uma placa válida.', 'error'); return; }
+      if (valor <= 0) { CL_UTILS.showToast('Informe um valor válido.', 'error'); return; }
+      const btn = document.getElementById('edit-save-btn');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try {
+        const res = await CL_API.editRecord(STATE.cfg.url, {
+          id,
+          plate,
+          valor,
+          servico: document.getElementById('edit-servico').value,
+          status: document.getElementById('edit-status').value,
+          responsavel: document.getElementById('edit-resp').value,
+          lubrificador: document.getElementById('edit-lub').value,
+          obs: document.getElementById('edit-obs').value.trim()
+        });
+        closeEditModal();
+        CL_UTILS.showToast(res && res.queued ? 'Edição salva offline (pendente sincronizar).' : 'Lançamento atualizado!', res && res.queued ? 'amber' : 'success');
+        await syncData(false);
+      } catch (err) {
+        CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Salvar alterações';
+      }
+    });
+
+    function bindQueueEditButtons() {
+      document.querySelectorAll('.btn-edit-q').forEach(btn => {
+        btn.onclick = () => {
+          const rec = STATE.records.find(x => String(x.id) === String(btn.dataset.editId));
+          if (rec) openEditModal(rec);
+        };
+      });
+    }
+
+    const _origRenderAllForEdit = renderAll;
+    renderAll = function() {
+      _origRenderAllForEdit();
+      bindQueueEditButtons();
     };
 
     window.addEventListener('online', () => {
