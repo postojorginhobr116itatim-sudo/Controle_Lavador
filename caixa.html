@@ -70,6 +70,10 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button id="btn-change-pin" type="button" title="Alterar senha" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Senha</span>
+          </button>
           <button id="btn-refresh" type="button" title="Atualizar dados" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
@@ -252,6 +256,42 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL ALTERAR SENHA -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="key-round" class="w-4 h-4 text-emerald-600"></i> Alterar minha senha
+        </h3>
+        <button id="pin-close" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="pin-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Senha atual (PIN)</label>
+          <input id="pin-old" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nova senha (mín. 4 dígitos)</label>
+          <input id="pin-new" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Confirmar nova senha</label>
+          <input id="pin-confirm" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <p id="pin-error" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
+        <div class="flex gap-2 justify-end pt-1">
+          <button id="pin-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button id="pin-save-btn" type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar senha</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- MODAL CONFIRMAÇÃO -->
@@ -797,6 +837,49 @@
     }
     syncData(false);
     setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    const closePinModal = () => {
+      document.getElementById('pin-modal').classList.add('hidden');
+      document.getElementById('pin-form').reset();
+      document.getElementById('pin-error').classList.add('hidden');
+    };
+    document.getElementById('btn-change-pin').onclick = () => {
+      document.getElementById('pin-modal').classList.remove('hidden');
+      document.getElementById('pin-old').focus();
+      if (window.lucide) lucide.createIcons();
+    };
+    document.getElementById('pin-close').onclick = closePinModal;
+    document.getElementById('pin-cancel').onclick = closePinModal;
+    document.getElementById('pin-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('pin-error');
+      const oldPin = document.getElementById('pin-old').value.trim();
+      const newPin = document.getElementById('pin-new').value.trim();
+      const confPin = document.getElementById('pin-confirm').value.trim();
+      errEl.classList.add('hidden');
+      if (newPin.length < 4) {
+        errEl.textContent = 'A nova senha deve ter pelo menos 4 dígitos.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPin !== confPin) {
+        errEl.textContent = 'As senhas novas não coincidem.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('pin-save-btn');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try {
+        await CL_API.changeMyPin(STATE.cfg.url, oldPin, newPin);
+        closePinModal();
+        CL_UTILS.showToast('Senha alterada com sucesso!', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Erro ao alterar senha.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Salvar senha';
+      }
+    });
+
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
       syncData(false);

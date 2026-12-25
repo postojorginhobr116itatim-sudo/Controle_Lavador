@@ -304,6 +304,11 @@ window.CL_API = {
   editRecord(url, rec) { return this.post(url, Object.assign({ action: 'edit' }, rec)); },
   deleteRecord(url, id) { return this.post(url, { action: 'delete', id }); },
   saveCadastros(url, cadastros) { return this.post(url, { action: 'cad_save', cadastros }); },
+  async changeMyPin(url, oldPin, newPin) {
+    if (!navigator.onLine) throw new Error('Conecte-se à internet para alterar sua senha.');
+    const token = CL_CONFIG.loadToken();
+    return this._sendRaw(url, { action: 'change_my_pin', token, oldPin, newPin });
+  },
 
   updateOfflineBanner(el, isOffline, pendingCount) {
     if (!el) return;
