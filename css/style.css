@@ -1,0 +1,71 @@
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.font-plate {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: 0.08em;
+}
+
+.mercosul-badge {
+  background: #ffffff;
+  border: 2px solid #1e293b;
+  border-top: 8px solid #1d4ed8;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.tab-active {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.tab-inactive {
+  background-color: transparent;
+  color: #475569;
+}
+
+.tab-inactive:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.bottom-nav-active {
+  color: #059669;
+}
+
+.bottom-nav-inactive {
+  color: #64748b;
+}
+
+.svc-btn-active {
+  background-color: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.svc-btn-inactive {
+  background-color: #f8fafc;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.svc-btn-inactive:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

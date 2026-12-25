@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Caixa · Controle de Lavações</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- LOGIN CAIXA -->
+  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-5">
+        <a href="./index.html" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+        </a>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">PC · Caixa</span>
+      </div>
+
+      <div class="text-center mb-5">
+        <div class="inline-flex w-14 h-14 rounded-2xl bg-sky-600 items-center justify-center text-white shadow-lg mb-3">
+          <i data-lucide="monitor" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900">Acesso do Caixa</h1>
+        <p class="text-xs text-slate-500 mt-1">Selecione seu operador e digite seu PIN</p>
+      </div>
+
+      <div id="login-caixas-list" class="grid grid-cols-2 gap-2.5 mb-4"></div>
+
+      <div id="login-pin-box" class="hidden space-y-3 pt-3 border-t border-slate-100">
+        <p class="text-center text-xs text-slate-600">PIN para <strong id="login-selected-name"></strong></p>
+        <input id="login-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+          class="w-full text-center font-plate text-2xl tracking-[0.4em] px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-sky-600 focus:outline-none">
+        <p id="login-error" class="hidden text-center text-xs font-semibold text-rose-600"></p>
+        <button id="login-submit-btn" type="button" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm transition">
+          Entrar no Caixa
+        </button>
+      </div>
+
+      <p id="login-empty-msg" class="hidden text-center text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+        Nenhum caixa cadastrado ainda. Peça ao Admin para cadastrar os operadores de caixa.
+      </p>
+
+      <div id="login-sync-status" class="mt-4 text-center text-[11px] text-slate-400"></div>
+    </div>
+  </div>
+
+  <!-- APP CAIXA (SEM FATURAMENTO, SEM CSV, SEM EXCLUIR, SEM CONFIG) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-500 flex items-center justify-center shrink-0">
+            <i data-lucide="monitor" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm font-bold leading-tight truncate">Controle de Lavações · Caixa</h1>
+            <p class="text-[11px] text-sky-300 truncate">Operador: <span id="header-user-name"></span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btn-refresh" type="button" title="Atualizar dados" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-logout" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sair
+          </button>
+        </div>
+      </div>
+
+      <nav class="bg-white border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 py-2 flex items-center gap-1.5 overflow-x-auto">
+          <button data-tab="inicio" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-active flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Fila &amp; Vale Banho
+          </button>
+          <button data-tab="novo" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Novo Serviço
+          </button>
+          <button data-tab="historico" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Histórico
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div id="api-warning" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-800 font-medium"></div>
+    <div id="offline-banner" class="hidden px-4 py-2 text-center text-xs font-semibold"></div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+      <!-- ABA: FILA & VALE BANHO -->
+      <section id="tab-inicio" class="space-y-5 fade-in">
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-amber-700"></i>
+              <h2 class="text-sm font-bold text-amber-900">Fila · Na fila / Lavando / Pgto</h2>
+              <span id="fila-count-badge" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold">0</span>
+            </div>
+            <button type="button" onclick="switchTab('novo')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Serviço
+            </button>
+          </div>
+          <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex gap-1.5 overflow-x-auto text-xs font-bold">
+            <button type="button" data-qfilter="ALL" class="qfilter-btn px-3 py-1 rounded-lg bg-slate-900 text-white">Todos (<span id="qf-all">0</span>)</button>
+            <button type="button" data-qfilter="AGUARDANDO_LAVAGEM" class="qfilter-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700">Na fila (<span id="qf-wait">0</span>)</button>
+            <button type="button" data-qfilter="LAVANDO" class="qfilter-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-sky-700">Lavando (<span id="qf-wash">0</span>)</button>
+            <button type="button" data-qfilter="AGUARDANDO_PAGAMENTO" class="qfilter-btn px-3 py-1 rounded-lg bg-white border border-slate-200 text-amber-700">Aguard. Pgto (<span id="qf-pay">0</span>)</button>
+          </div>
+          <div id="fila-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="badge-check" class="w-5 h-5 text-sky-600"></i> Liberar Vale Banho
+          </h2>
+          <p class="text-xs text-slate-500">Digite a placa para verificar se o veículo possui serviço pago dentro do prazo de <span id="validity-label">30</span> dias.</p>
+          <div class="flex gap-2.5 max-w-lg">
+            <input id="lookup-plate" type="text" maxlength="8" placeholder="Ex: ABC1D23"
+              class="flex-1 uppercase font-plate text-xl font-bold px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-sky-600 focus:outline-none">
+            <button id="lookup-btn" type="button" class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">
+              Verificar
+            </button>
+          </div>
+          <div id="lookup-result" class="hidden max-w-xl"></div>
+        </div>
+      </section>
+
+      <!-- ABA: NOVO SERVIÇO -->
+      <section id="tab-novo" class="hidden fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-lg mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Lançar Novo Serviço</h2>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-800">Entra em: Na fila</span>
+          </div>
+
+          <form id="new-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Placa do veículo</label>
+              <input id="new-plate" type="text" maxlength="8" required placeholder="ABC1D23 ou ABC1234"
+                class="w-full uppercase font-plate text-2xl font-bold text-center px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-sky-600 focus:outline-none">
+              <p id="new-plate-hint" class="text-[11px] text-slate-400 mt-1 text-center"></p>
+              <div id="dup-plate-warning" class="hidden mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700 text-center"></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Tipo de serviço</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-svc="LAVACAO" class="svc-btn svc-btn-active py-2.5 px-2 rounded-xl border text-xs font-bold transition">Lavação</button>
+                <button type="button" data-svc="LUBRIFICACAO" class="svc-btn svc-btn-inactive py-2.5 px-2 rounded-xl border text-xs font-bold transition">Lubrificação</button>
+                <button type="button" data-svc="AMBOS" class="svc-btn svc-btn-inactive py-2.5 px-2 rounded-xl border text-xs font-bold transition">Os dois</button>
+              </div>
+            </div>
+
+            <div id="valor-single-box" class="space-y-2">
+              <label id="valor-single-label" class="block text-xs font-bold text-slate-700">Valor da Lavação (R$)</label>
+              <input id="new-valor" type="text" inputmode="decimal" placeholder="0,00"
+                class="w-full font-plate text-xl font-bold px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-600 focus:outline-none">
+              <div id="presets-single" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div id="valor-dual-box" class="hidden space-y-3 p-3 rounded-xl bg-violet-50 border border-violet-200">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="space-y-1.5">
+                  <label class="block text-[11px] font-bold text-violet-900">Valor da Lavação (R$)</label>
+                  <input id="new-valor-lav" type="text" inputmode="decimal" placeholder="0,00"
+                    class="w-full font-plate text-base font-bold px-3 py-2 rounded-lg border border-violet-300 bg-white focus:border-violet-600 focus:outline-none">
+                  <div id="presets-dual-lav" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="block text-[11px] font-bold text-violet-900">Valor da Lubrificação (R$)</label>
+                  <input id="new-valor-lub" type="text" inputmode="decimal" placeholder="0,00"
+                    class="w-full font-plate text-base font-bold px-3 py-2 rounded-lg border border-violet-300 bg-white focus:border-violet-600 focus:outline-none">
+                  <div id="presets-dual-lub" class="flex flex-wrap gap-1"></div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1 border-t border-violet-200 text-xs">
+                <span class="font-semibold text-violet-800">Total somado</span>
+                <span id="new-valor-total" class="font-extrabold text-violet-950 text-sm">R$ 0,00</span>
+              </div>
+            </div>
+
+            <div id="lubrificador-box" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Quem fez a lubrificação?</label>
+              <select id="new-lubrificador" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-sm font-medium focus:border-sky-600 focus:outline-none">
+                <option value="">Selecione o lubrificador...</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Observação (opcional)</label>
+              <input id="new-obs" type="text" placeholder="Ex: Carreta, cabine..."
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 text-sm focus:border-sky-600 focus:outline-none">
+            </div>
+
+            <button id="new-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Enviar para a Fila</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ABA: HISTÓRICO (SEM COLUNA DE VALOR) -->
+      <section id="tab-historico" class="hidden fade-in space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex gap-2 items-center">
+          <input id="hist-search" type="text" placeholder="Buscar placa, responsável ou quem deu baixa..."
+            class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+          <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+            <option value="">Todos serviços</option>
+            <option value="LAVACAO">Lavação</option>
+            <option value="LUBRIFICACAO">Lubrificação</option>
+            <option value="AMBOS">Lavação + Lub.</option>
+          </select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Placa</th>
+                <th class="px-4 py-3">Serviço</th>
+                <th class="px-4 py-3">Data Pagamento</th>
+                <th class="px-4 py-3">Lançado por</th>
+                <th class="px-4 py-3">Pago por</th>
+                <th class="px-4 py-3">Lubrificador</th>
+                <th class="px-4 py-3">Vale Banho</th>
+              </tr>
+            </thead>
+            <tbody id="hist-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900"></h3>
+      <p id="confirm-msg" class="text-sm text-slate-600"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white">Confirmar pagamento</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/api.js"></script>
+  <script>
+    const STATE = {
+      cfg: CL_CONFIG.loadAppConfig(),
+      cadastros: CL_CONFIG.loadCadastros(),
+      records: [],
+      user: null,
+      selectedLoginUser: null,
+      service: 'LAVACAO',
+      queueFilter: 'ALL',
+      confirmAction: null
+    };
+
+    CL_UTILS.registerSW();
+
+    function askConfirm(title, msg, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      STATE.confirmAction = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    document.getElementById('confirm-cancel').onclick = () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+    };
+    document.getElementById('confirm-ok').onclick = async () => {
+      const fn = STATE.confirmAction;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+      if (fn) await fn();
+    };
+
+    function renderLogin() {
+      const caixas = STATE.cadastros.filter(c => c.tipo === 'CAIXA');
+      const listEl = document.getElementById('login-caixas-list');
+      const emptyEl = document.getElementById('login-empty-msg');
+      if (caixas.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        document.getElementById('login-pin-box').classList.add('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = caixas.map(c => {
+          const active = STATE.selectedLoginUser && STATE.selectedLoginUser.id === c.id;
+          return `<button type="button" data-uid="${CL_UTILS.escapeHtml(c.id)}" class="p-3 rounded-xl border-2 text-center font-bold text-sm transition ${active ? 'border-sky-600 bg-sky-50 text-sky-900' : 'border-slate-200 hover:border-slate-300 text-slate-800'}">${CL_UTILS.escapeHtml(c.nome)}</button>`;
+        }).join('');
+        listEl.querySelectorAll('button').forEach(btn => {
+          btn.onclick = () => {
+            STATE.selectedLoginUser = caixas.find(x => x.id === btn.dataset.uid) || null;
+            document.getElementById('login-error').classList.add('hidden');
+            renderLogin();
+            if (STATE.selectedLoginUser) {
+              document.getElementById('login-pin-box').classList.remove('hidden');
+              document.getElementById('login-selected-name').textContent = STATE.selectedLoginUser.nome;
+              const inp = document.getElementById('login-pin-input');
+              inp.value = '';
+              inp.focus();
+            }
+          };
+        });
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function tryLogin() {
+      const err = document.getElementById('login-error');
+      const pin = document.getElementById('login-pin-input').value.trim();
+      if (!STATE.selectedLoginUser) return;
+      if (String(STATE.selectedLoginUser.pin) !== pin) {
+        err.textContent = 'PIN incorreto. Tente novamente.';
+        err.classList.remove('hidden');
+        return;
+      }
+      STATE.user = STATE.selectedLoginUser;
+      CL_CONFIG.saveSession(STATE.user);
+      enterApp();
+    }
+    document.getElementById('login-submit-btn').onclick = tryLogin;
+    document.getElementById('login-pin-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') tryLogin();
+    });
+
+    document.getElementById('btn-logout').onclick = () => {
+      STATE.user = null;
+      STATE.selectedLoginUser = null;
+      CL_CONFIG.saveSession(null);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pin-box').classList.add('hidden');
+      renderLogin();
+    };
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('header-user-name').textContent = STATE.user.nome;
+      document.getElementById('validity-label').textContent = STATE.cfg.validityDays;
+      populateLubrificadores();
+      renderPricePresets();
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      ['inicio', 'novo', 'historico'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.toggle('tab-active', b.dataset.tab === tab);
+        b.classList.toggle('tab-inactive', b.dataset.tab !== tab);
+      });
+    }
+    document.querySelectorAll('.nav-tab').forEach(btn => btn.onclick = () => switchTab(btn.dataset.tab));
+
+    document.querySelectorAll('.qfilter-btn').forEach(btn => {
+      btn.onclick = () => {
+        STATE.queueFilter = btn.dataset.qfilter;
+        document.querySelectorAll('.qfilter-btn').forEach(b => {
+          const active = b.dataset.qfilter === STATE.queueFilter;
+          b.className = 'qfilter-btn px-3 py-1 rounded-lg ' +
+            (active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700');
+        });
+        renderAll();
+      };
+    });
+
+    function renderPricePresets() {
+      const lavPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LAV');
+      const lubPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LUB');
+
+      const buildChips = (list, targetInputId) => list.map(p =>
+        `<button type="button" data-target="${targetInputId}" data-val="${CL_UTILS.formatMoneyInput(p.valor)}"
+          class="preset-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 hover:text-sky-900 border border-slate-200 text-[11px] font-bold text-slate-700 transition">
+          ${CL_UTILS.escapeHtml(p.nome)} · ${CL_UTILS.formatBRL(p.valor)}
+        </button>`
+      ).join('');
+
+      document.getElementById('presets-single').innerHTML =
+        STATE.service === 'LUBRIFICACAO' ? buildChips(lubPrices, 'new-valor') : buildChips(lavPrices, 'new-valor');
+      document.getElementById('presets-dual-lav').innerHTML = buildChips(lavPrices, 'new-valor-lav');
+      document.getElementById('presets-dual-lub').innerHTML = buildChips(lubPrices, 'new-valor-lub');
+
+      document.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.onclick = () => {
+          const inp = document.getElementById(btn.dataset.target);
+          if (inp) {
+            inp.value = btn.dataset.val;
+            updateDualTotal();
+          }
+        };
+      });
+    }
+
+    function setService(code) {
+      STATE.service = code;
+      document.querySelectorAll('.svc-btn').forEach(b => {
+        const active = b.dataset.svc === code;
+        b.classList.toggle('svc-btn-active', active);
+        b.classList.toggle('svc-btn-inactive', !active);
+      });
+      const singleBox = document.getElementById('valor-single-box');
+      const dualBox = document.getElementById('valor-dual-box');
+      const lubBox = document.getElementById('lubrificador-box');
+      if (code === 'AMBOS') {
+        singleBox.classList.add('hidden');
+        dualBox.classList.remove('hidden');
+        lubBox.classList.remove('hidden');
+        updateDualTotal();
+      } else {
+        singleBox.classList.remove('hidden');
+        dualBox.classList.add('hidden');
+        document.getElementById('valor-single-label').textContent = code === 'LUBRIFICACAO' ? 'Valor da Lubrificação (R$)' : 'Valor da Lavação (R$)';
+        lubBox.classList.toggle('hidden', code !== 'LUBRIFICACAO');
+      }
+      renderPricePresets();
+    }
+    document.querySelectorAll('.svc-btn').forEach(b => b.onclick = () => setService(b.dataset.svc));
+
+    function updateDualTotal() {
+      const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
+      const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
+      document.getElementById('new-valor-total').textContent = CL_UTILS.formatBRL(vLav + vLub);
+    }
+    document.getElementById('new-valor-lav').addEventListener('input', updateDualTotal);
+    document.getElementById('new-valor-lub').addEventListener('input', updateDualTotal);
+
+    function checkDuplicatePlateInForm() {
+      const clean = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
+      const warn = document.getElementById('dup-plate-warning');
+      const btn = document.getElementById('new-submit-btn');
+      const activeDup = clean.length >= 7
+        ? STATE.records.find(r => r.plate === clean && CL_UTILS.isActiveInQueue(r.status))
+        : null;
+      if (activeDup) {
+        warn.textContent = `Bloqueado: a placa ${CL_UTILS.formatPlateDisplay(clean)} já está na fila (${CL_UTILS.getStatusLabel(activeDup.status)}).`;
+        warn.classList.remove('hidden');
+        btn.disabled = true;
+      } else {
+        warn.classList.add('hidden');
+        btn.disabled = false;
+      }
+      return Boolean(activeDup);
+    }
+
+    document.getElementById('new-plate').addEventListener('input', e => {
+      const clean = CL_UTILS.normalizePlate(e.target.value);
+      const type = CL_UTILS.detectPlateType(clean);
+      document.getElementById('new-plate-hint').textContent = type ? `Formato detectado: ${type}` : '';
+      checkDuplicatePlateInForm();
+    });
+
+    function populateLubrificadores() {
+      const sel = document.getElementById('new-lubrificador');
+      const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
+      sel.innerHTML = '<option value="">Selecione o lubrificador...</option>' +
+        lubs.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
+    }
+
+    async function syncData(showFeedback = false) {
+      const warnEl = document.getElementById('api-warning');
+      const loginStatus = document.getElementById('login-sync-status');
+      if (!CL_API.hasUrl(STATE.cfg)) {
+        warnEl.textContent = 'Planilha do Google não conectada. Peça ao Admin para configurar a URL da planilha.';
+        warnEl.classList.remove('hidden');
+        loginStatus.textContent = 'Planilha não configurada';
+        return;
+      }
+      try {
+        loginStatus.textContent = 'Sincronizando...';
+        const data = await CL_API.fetchAll(STATE.cfg.url);
+        STATE.records = data.records;
+        if (data.cadastros) {
+          STATE.cadastros = data.cadastros;
+          CL_CONFIG.saveCadastros(STATE.cadastros);
+        }
+        if (data.apiVersion > 0 && data.apiVersion < 6) {
+          warnEl.textContent = 'Atenção: o Apps Script da planilha está desatualizado. Peça ao Admin para publicar a Nova versão (v6).';
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+        loginStatus.textContent = 'Conectado à planilha';
+        if (STATE.user) {
+          populateLubrificadores();
+          renderPricePresets();
+          checkDuplicatePlateInForm();
+          renderAll();
+        } else {
+          renderLogin();
+        }
+        CL_API.updateOfflineBanner(document.getElementById('offline-banner'), Boolean(data.offline), Number(data.pendingCount) || 0);
+        if (data.offline) {
+          loginStatus.textContent = 'Modo offline (dados locais)';
+        } else if (data.syncedCount > 0) {
+          CL_UTILS.showToast(`${data.syncedCount} ${data.syncedCount === 1 ? 'ação offline sincronizada' : 'ações offline sincronizadas'}!`, 'success');
+        }
+        if (showFeedback) CL_UTILS.showToast(data.offline ? 'Sem internet — mostrando dados salvos no aparelho.' : 'Dados atualizados!', data.offline ? 'amber' : 'success');
+      } catch (e) {
+        loginStatus.textContent = 'Erro ao conectar na planilha';
+        if (showFeedback) CL_UTILS.showToast('Falha ao atualizar: ' + e.message, 'error');
+      }
+    }
+    document.getElementById('btn-refresh').onclick = () => syncData(true);
+
+    document.getElementById('new-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!CL_API.hasUrl(STATE.cfg)) {
+        CL_UTILS.showToast('Planilha não conectada. Configure no Admin.', 'error');
+        return;
+      }
+      const plate = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
+      if (plate.length < 7) {
+        CL_UTILS.showToast('Digite uma placa válida.', 'error');
+        return;
+      }
+      if (checkDuplicatePlateInForm()) {
+        CL_UTILS.showToast('Esta placa já está ativa na fila!', 'error');
+        return;
+      }
+      let valor = 0;
+      let obs = document.getElementById('new-obs').value.trim();
+      if (STATE.service === 'AMBOS') {
+        const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
+        const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
+        valor = vLav + vLub;
+        const breakdown = `Lav: ${CL_UTILS.formatBRL(vLav)} | Lub: ${CL_UTILS.formatBRL(vLub)}`;
+        obs = obs ? `${breakdown} — ${obs}` : breakdown;
+      } else {
+        valor = CL_UTILS.parseBRL(document.getElementById('new-valor').value);
+      }
+      if (valor <= 0) {
+        CL_UTILS.showToast('Informe o valor do serviço.', 'error');
+        return;
+      }
+      const lubrificador = (STATE.service === 'LUBRIFICACAO' || STATE.service === 'AMBOS')
+        ? document.getElementById('new-lubrificador').value : '';
+      const btn = document.getElementById('new-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        const res = await CL_API.addRecord(STATE.cfg.url, {
+          id: 'lav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          plate,
+          date: new Date().toISOString(),
+          obs,
+          valor,
+          status: 'AGUARDANDO_LAVAGEM',
+          paidAt: '',
+          responsavel: STATE.user.nome,
+          lubrificador,
+          servico: STATE.service
+        });
+        document.getElementById('new-form').reset();
+        setService('LAVACAO');
+        document.getElementById('new-plate-hint').textContent = '';
+        document.getElementById('dup-plate-warning').classList.add('hidden');
+        CL_UTILS.showToast(res && res.queued ? 'Salvo offline! Será enviado quando a internet voltar.' : 'Placa adicionada na fila!', res && res.queued ? 'amber' : 'success');
+        await syncData(false);
+        switchTab('inicio');
+      } catch (err) {
+        CL_UTILS.showToast('Erro ao salvar: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Enviar para a Fila</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+
+    async function advanceStatus(id, nextStatus) {
+      try {
+        const sRes = await CL_API.updateStatus(STATE.cfg.url, id, nextStatus);
+        CL_UTILS.showToast(sRes && sRes.queued ? 'Status salvo offline (pendente sincronizar).' : 'Status atualizado: ' + CL_UTILS.getStatusLabel(nextStatus), sRes && sRes.queued ? 'amber' : 'success');
+        await syncData(false);
+      } catch (err) {
+        CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      }
+    }
+
+    function renderAll() {
+      const activeAll = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
+      const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
+
+      document.getElementById('qf-all').textContent = activeAll.length;
+      document.getElementById('qf-wait').textContent = activeAll.filter(r => r.status === 'AGUARDANDO_LAVAGEM').length;
+      document.getElementById('qf-wash').textContent = activeAll.filter(r => r.status === 'LAVANDO').length;
+      document.getElementById('qf-pay').textContent = activeAll.filter(r => r.status === 'AGUARDANDO_PAGAMENTO').length;
+
+      const filteredQueue = STATE.queueFilter === 'ALL' ? activeAll : activeAll.filter(r => r.status === STATE.queueFilter);
+
+      document.getElementById('fila-count-badge').textContent = activeAll.length;
+      document.getElementById('fila-list').innerHTML = filteredQueue.length
+        ? filteredQueue.map(r => {
+          const nextAct = CL_UTILS.getNextQueueAction(r.status);
+          return `
+          <div class="px-5 py-3.5 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-plate font-bold text-base px-2.5 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+                ${CL_UTILS.getStatusBadgeHtml(r.status)}${r.pendingSync ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Pendente sync</span>' : ''}
+                ${CL_UTILS.getServiceBadgeHtml(r.servico)}
+                <span class="text-sm font-bold text-slate-900">${CL_UTILS.formatBRL(r.valor)}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                ${CL_UTILS.formatDateTimeBR(r.date)}
+                ${r.responsavel ? ' · ' + CL_UTILS.escapeHtml(r.responsavel) : ''}
+                ${r.lubrificador ? ' · Lub: ' + CL_UTILS.escapeHtml(r.lubrificador) : ''}
+                ${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}
+              </p>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              ${nextAct ? `<button type="button" data-adv-id="${CL_UTILS.escapeHtml(r.id)}" data-adv-next="${nextAct.next}"
+                class="btn-adv px-3 py-2 rounded-xl ${nextAct.cls} text-white text-xs font-bold">${nextAct.label}</button>` : ''}
+              <button type="button" data-pay-id="${CL_UTILS.escapeHtml(r.id)}" data-pay-plate="${CL_UTILS.escapeHtml(r.plate)}" data-pay-val="${r.valor}"
+                class="btn-pay px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                Confirmar Pagamento
+              </button>
+            </div>
+          </div>`;
+        }).join('')
+        : '<div class="p-8 text-center text-xs text-slate-400">Nenhum veículo nesta etapa.</div>';
+
+      document.querySelectorAll('.btn-adv').forEach(btn => {
+        btn.onclick = () => advanceStatus(btn.dataset.advId, btn.dataset.advNext);
+      });
+      document.querySelectorAll('.btn-pay').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.payId, plate = btn.dataset.payPlate, val = Number(btn.dataset.payVal);
+          askConfirm('Confirmar pagamento', `Confirmar o pagamento de ${CL_UTILS.formatPlateDisplay(plate)} (${CL_UTILS.formatBRL(val)}) em nome de ${STATE.user.nome}?`, async () => {
+            try {
+              const pRes = await CL_API.confirmPayment(STATE.cfg.url, id, STATE.user.nome);
+              CL_UTILS.showToast(pRes && pRes.queued ? 'Pagamento salvo offline (pendente sincronizar).' : 'Pagamento confirmado!', pRes && pRes.queued ? 'amber' : 'success');
+              await syncData(false);
+            } catch (err) {
+              CL_UTILS.showToast('Erro: ' + err.message, 'error');
+            }
+          });
+        };
+      });
+
+      const q = document.getElementById('hist-search').value.trim().toUpperCase();
+      const svc = document.getElementById('hist-filter-svc').value;
+      const filtered = paid.filter(r => {
+        if (svc && r.servico !== svc) return false;
+        if (!q) return true;
+        return r.plate.includes(q)
+          || (r.responsavel || '').toUpperCase().includes(q)
+          || (r.pagoPor || '').toUpperCase().includes(q)
+          || (r.lubrificador || '').toUpperCase().includes(q);
+      });
+
+      document.getElementById('hist-table-body').innerHTML = filtered.length
+        ? filtered.slice(0, 200).map(r => {
+            const ok = CL_UTILS.isEligible(r, STATE.cfg.validityDays);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-plate font-bold">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</td>
+                <td class="px-4 py-3">${CL_UTILS.getServiceBadgeHtml(r.servico)}</td>
+                <td class="px-4 py-3 text-slate-600">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}</td>
+                <td class="px-4 py-3 text-slate-700">${CL_UTILS.escapeHtml(r.responsavel || '—')}</td>
+                <td class="px-4 py-3 text-slate-700 font-medium">${CL_UTILS.escapeHtml(r.pagoPor || '—')}</td>
+                <td class="px-4 py-3 text-slate-700">${CL_UTILS.escapeHtml(r.lubrificador || '—')}</td>
+                <td class="px-4 py-3"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${ok ? 'Liberado' : 'Expirado'}</span></td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
+
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('hist-search').addEventListener('input', renderAll);
+    document.getElementById('hist-filter-svc').addEventListener('change', renderAll);
+
+    function checkVale() {
+      const plate = CL_UTILS.normalizePlate(document.getElementById('lookup-plate').value);
+      const resEl = document.getElementById('lookup-result');
+      if (plate.length < 7) {
+        resEl.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold max-w-xl';
+        resEl.textContent = 'Digite uma placa completa para consultar.';
+        resEl.classList.remove('hidden');
+        return;
+      }
+      const matches = STATE.records.filter(r => r.plate === plate);
+      const lastPaid = matches.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))[0];
+      const pending = matches.find(r => CL_UTILS.isActiveInQueue(r.status));
+
+      if (lastPaid && CL_UTILS.isEligible(lastPaid, STATE.cfg.validityDays)) {
+        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
+        resEl.className = 'p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">VALE BANHO LIBERADO</p><p class="text-xs">Último pagamento: <strong>${CL_UTILS.formatDateTimeBR(lastPaid.paidAt || lastPaid.date)}</strong> (${CL_UTILS.formatElapsedLabel(days)}).</p>`;
+      } else if (pending) {
+        resEl.className = 'p-4 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">EM ANDAMENTO (${CL_UTILS.getStatusLabel(pending.status).toUpperCase()})</p><p class="text-xs">Esta placa está na fila (${CL_UTILS.getServiceLabel(pending.servico)}). Confirme o pagamento na fila acima para liberar o vale.</p>`;
+      } else if (lastPaid) {
+        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
+        resEl.className = 'p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">VALE BANHO EXPIRADO</p><p class="text-xs">Último pagamento há ${days} dias (prazo máximo: ${STATE.cfg.validityDays} dias).</p>`;
+      } else {
+        resEl.className = 'p-4 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-bold">Placa não encontrada</p><p class="text-xs">Nenhum serviço pago registrado para ${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(plate))}.</p>`;
+      }
+      resEl.classList.remove('hidden');
+    }
+    document.getElementById('lookup-btn').onclick = checkVale;
+    document.getElementById('lookup-plate').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkVale();
+    });
+
+    const saved = CL_CONFIG.loadSession(STATE.cadastros);
+    if (saved && saved.tipo === 'CAIXA') {
+      STATE.user = saved;
+      enterApp();
+    } else {
+      renderLogin();
+    }
+    syncData(false);
+    setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    window.addEventListener('online', () => {
+      CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
+      syncData(false);
+    });
+    window.addEventListener('offline', () => {
+      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, CL_API.getPendingCount());
+    });
+  </script>
+</body>
+</html>

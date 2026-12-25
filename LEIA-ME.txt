@@ -1,0 +1,36 @@
+CONTROLE DE LAVAÇÕES - APLICATIVO SEPARADO (PWA v6)
+====================================================
+
+NOVIDADES DESTA VERSÃO (v6)
+---------------------------
+1. PagoPor: registra quem confirmou o pagamento (Chefe, Caixa ou Admin).
+2. Bloqueio de placa duplicada: impede lançar novamente uma placa que já está ativa na fila.
+3. Status intermediários na fila: Na fila -> Lavando -> Aguard. Pgto -> Pago.
+4. Tabela de preços de sugestões: o Admin cadastra valores rápidos (Lavação e Lubrificação)
+   e eles viram botões de 1 toque em Novo Serviço.
+5. Edição de lançamento: o Admin pode editar placa, valor, serviço, status, responsável,
+   quem pagou, lubrificador e observação sem precisar excluir.
+
+Atenção: o seu link do Google Apps Script já está embutido em js/config.js.
+
+PASSO OBRIGATÓRIO: ATUALIZAR O APPS SCRIPT PARA v6
+--------------------------------------------------
+1. Abra sua planilha no Google Planilhas.
+2. Vá em Extensões > Apps Script.
+3. Substitua todo o código pelo conteúdo do arquivo "apps_script_v6.gs".
+4. Clique em Implantar > Gerenciar implantações > lápis (Editar).
+5. Em Versão, escolha "Nova versão" e clique em Implantar.
+   (A URL do Web App continua a mesma!)
+
+PUBLICAR GRÁTIS NA INTERNET
+---------------------------
+1. Descompacte este .zip.
+2. Acesse https://app.netlify.com/drop
+3. Arraste a pasta "controle_lavacoes_app" para a página (ou substitua o site existente).
+4. Pronto! Celulares e PCs já abrem conectados na planilha.
+
+ACESSO INICIAL DO ADMIN
+-----------------------
+- Abra .../admin.html (PIN inicial padrão: 9999).
+- Em "Cadastros & Preços", altere o PIN do Admin, cadastre Chefes, Caixas, Lubrificadores
+  e os preços rápidos de Lavação e Lubrificação.

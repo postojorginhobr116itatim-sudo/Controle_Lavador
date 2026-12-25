@@ -1,0 +1,181 @@
+window.CL_UTILS = {
+  QUEUE_STATUSES: ['AGUARDANDO_LAVAGEM', 'LAVANDO', 'AGUARDANDO_PAGAMENTO'],
+
+  isActiveInQueue(status) {
+    return this.QUEUE_STATUSES.includes(String(status || '').toUpperCase());
+  },
+
+  normalizeStatus(raw) {
+    const st = String(raw || '').trim().toUpperCase();
+    if (st === 'AGUARDANDO_LAVAGEM' || st === 'LAVANDO' || st === 'AGUARDANDO_PAGAMENTO' || st === 'PAGO') {
+      return st;
+    }
+    return 'PAGO';
+  },
+
+  getStatusLabel(status) {
+    const st = this.normalizeStatus(status);
+    if (st === 'AGUARDANDO_LAVAGEM') return 'Na fila';
+    if (st === 'LAVANDO') return 'Lavando';
+    if (st === 'AGUARDANDO_PAGAMENTO') return 'Aguard. Pgto';
+    return 'Pago';
+  },
+
+  getStatusBadgeHtml(status) {
+    const st = this.normalizeStatus(status);
+    if (st === 'AGUARDANDO_LAVAGEM') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-800">Na fila</span>';
+    if (st === 'LAVANDO') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Lavando</span>';
+    if (st === 'AGUARDANDO_PAGAMENTO') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Aguard. Pgto</span>';
+    return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Pago</span>';
+  },
+
+  getNextQueueAction(status) {
+    const st = this.normalizeStatus(status);
+    if (st === 'AGUARDANDO_LAVAGEM') return { next: 'LAVANDO', label: 'Iniciar', cls: 'bg-sky-600 hover:bg-sky-700' };
+    if (st === 'LAVANDO') return { next: 'AGUARDANDO_PAGAMENTO', label: 'Finalizar', cls: 'bg-amber-600 hover:bg-amber-700' };
+    return null;
+  },
+
+  formatMoneyInput(val) {
+    const n = Number(val) || 0;
+    return n.toFixed(2).replace('.', ',');
+  },
+
+  normalizePlate(v) {
+    return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  },
+
+  formatPlateDisplay(raw) {
+    const c = this.normalizePlate(raw);
+    return /^[A-Z]{3}\d{4}$/.test(c) ? c.slice(0, 3) + '-' + c.slice(3) : c;
+  },
+
+  detectPlateType(c) {
+    if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(c)) return 'Mercosul';
+    if (/^[A-Z]{3}\d{4}$/.test(c)) return 'Antigo';
+    return '';
+  },
+
+  parseBRL(str) {
+    const clean = String(str || '').replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(clean);
+    return isNaN(n) || n < 0 ? 0 : n;
+  },
+
+  formatBRL(val) {
+    return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  },
+
+  startOfDay(date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  },
+
+  getDaysElapsed(iso) {
+    return Math.floor((this.startOfDay(new Date()).getTime() - this.startOfDay(new Date(iso)).getTime()) / CL_CONFIG.MS_PER_DAY);
+  },
+
+  isEligible(rec, validityDays) {
+    if (!rec || rec.status !== 'PAGO') return false;
+    const days = this.getDaysElapsed(rec.paidAt || rec.date);
+    return days >= 0 && days <= validityDays;
+  },
+
+  formatDateTimeBR(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  },
+
+  formatDateBR(d) {
+    return d.toLocaleDateString('pt-BR');
+  },
+
+  formatElapsedLabel(days) {
+    if (days < 0) return 'Data futura';
+    if (days === 0) return 'Hoje';
+    if (days === 1) return 'Há 1 dia';
+    return `Há ${days} dias`;
+  },
+
+  toLocalDatetimeInputValue(date) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  },
+
+  escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  },
+
+  getServiceLabel(code) {
+    const c = String(code || '').toUpperCase();
+    if (c === 'LUBRIFICACAO') return 'Lubrificação';
+    if (c === 'AMBOS') return 'Lavação + Lub.';
+    return 'Lavação';
+  },
+
+  getServiceBadgeHtml(code) {
+    const c = String(code || '').toUpperCase();
+    if (c === 'LUBRIFICACAO') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Lubrificação</span>';
+    if (c === 'AMBOS') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">Lavação + Lub.</span>';
+    return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lavação</span>';
+  },
+
+  getPriceSuggestions(cadastros, tipo) {
+    const list = (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
+      id: c.id,
+      nome: c.nome,
+      valor: this.parseBRL(c.pin)
+    })).filter(p => p.valor > 0);
+    return list;
+  },
+
+  _toastTimer: null,
+  showToast(msg, type = 'dark') {
+    let toast = document.getElementById('toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'toast';
+      toast.className = 'fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none max-w-[92vw]';
+      toast.innerHTML = '<div id="toast-inner" class="px-4 py-2.5 rounded-xl text-white text-sm font-medium shadow-lg"><span id="toast-text"></span></div>';
+      document.body.appendChild(toast);
+    }
+    const inner = document.getElementById('toast-inner');
+    document.getElementById('toast-text').textContent = msg;
+    inner.className = 'px-4 py-2.5 rounded-xl text-white text-sm font-medium shadow-lg ' +
+      (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : type === 'amber' ? 'bg-amber-600' : 'bg-slate-900');
+    toast.classList.remove('hidden');
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+  },
+
+  downloadFile(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  },
+
+  copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  },
+
+  registerSW() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+};

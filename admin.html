@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <title>Admin · Controle de Lavações</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- LOGIN ADMIN FIXO (SEM EXIBIR SENHA) -->
+  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-5">
+        <a href="./index.html" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+        </a>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">Super Admin</span>
+      </div>
+
+      <div class="text-center mb-5">
+        <div class="inline-flex w-14 h-14 rounded-2xl bg-slate-900 items-center justify-center text-white shadow-lg mb-3">
+          <i data-lucide="shield" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900">Admin</h1>
+        <p class="text-xs text-slate-500 mt-1">Digite o PIN de administrador</p>
+      </div>
+
+      <div class="space-y-3">
+        <input id="login-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••"
+          class="w-full text-center font-plate text-2xl tracking-[0.4em] px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        <p id="login-error" class="hidden text-center text-xs font-semibold text-rose-600"></p>
+        <button id="login-submit-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+          Entrar como Admin
+        </button>
+      </div>
+
+      <div id="login-sync-status" class="mt-4 text-center text-[11px] text-slate-400"></div>
+    </div>
+  </div>
+
+  <!-- PAINEL ADMIN -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold leading-tight">Controle de Lavações · Admin</h1>
+            <p class="text-[11px] text-slate-300">Cadastros, preços, edição de lançamentos e planilha</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-refresh" type="button" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" title="Atualizar">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-logout" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sair
+          </button>
+        </div>
+      </div>
+
+      <nav class="bg-white border-b border-slate-200 overflow-x-auto">
+        <div class="max-w-6xl mx-auto px-4 py-2 flex items-center gap-1.5">
+          <button data-tab="dashboard" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-active flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Painel &amp; Fila
+          </button>
+          <button data-tab="cadastros" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> Cadastros &amp; Preços
+          </button>
+          <button data-tab="historico" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="history" class="w-3.5 h-3.5"></i> Histórico &amp; Edição
+          </button>
+          <button data-tab="config" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Planilha &amp; Backup
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <div id="api-warning" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-800 font-medium"></div>
+    <div id="offline-banner" class="hidden px-4 py-2 text-center text-xs font-semibold"></div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+
+      <!-- DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
+            <i data-lucide="clock" class="w-4 h-4 text-amber-700"></i>
+            <h2 class="text-sm font-bold text-amber-900">Fila · Na fila / Lavando / Pgto</h2>
+            <span id="fila-count-badge" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold">0</span>
+          </div>
+          <div id="fila-list" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">Últimas 12 horas</p>
+            <p id="kpi-12h" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+            <p id="kpi-12h-qtd" class="text-[11px] text-slate-400">0 serviços</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-sky-200 p-4 shadow-sm">
+            <p class="text-xs font-semibold text-sky-700">Hoje</p>
+            <p id="kpi-hoje" class="text-2xl font-extrabold text-sky-900 mt-1">R$ 0,00</p>
+            <p id="kpi-hoje-qtd" class="text-[11px] text-sky-600">0 serviços</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+            <p class="text-xs font-semibold text-emerald-700">Este mês</p>
+            <p id="kpi-mes" class="text-2xl font-extrabold text-emerald-900 mt-1">R$ 0,00</p>
+            <p id="kpi-mes-qtd" class="text-[11px] text-emerald-600">0 serviços</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Lubrificações no mês (por lubrificador)</h3>
+            <div id="lub-month-list" class="space-y-1.5 text-xs"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Faturamento no mês (por chefe)</h3>
+            <div id="chefe-month-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CADASTROS & PREÇOS -->
+      <section id="tab-cadastros" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold text-slate-900">Novo Cadastro (Pessoas)</h2>
+          <form id="cad-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Tipo</label>
+              <select id="cad-tipo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold">
+                <option value="CHEFE">Chefe do Lavador</option>
+                <option value="CAIXA">Caixa</option>
+                <option value="LUBRIFICADOR">Lubrificador (sem login)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Nome</label>
+              <input id="cad-nome" type="text" required placeholder="Ex: João" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+            </div>
+            <div id="cad-pin-wrap">
+              <label class="block text-xs font-bold text-slate-600 mb-1">PIN de acesso</label>
+              <input id="cad-pin" type="text" inputmode="numeric" maxlength="8" placeholder="Ex: 1234" class="w-full font-plate px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+            </div>
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+              + Adicionar
+            </button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h3 class="text-sm font-bold text-emerald-800 mb-3 flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-4 h-4"></i> Chefes do Lavador
+            </h3>
+            <div id="list-chefes" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h3 class="text-sm font-bold text-sky-800 mb-3 flex items-center gap-1.5">
+              <i data-lucide="monitor" class="w-4 h-4"></i> Caixas
+            </h3>
+            <div id="list-caixas" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h3 class="text-sm font-bold text-violet-800 mb-3 flex items-center gap-1.5">
+              <i data-lucide="wrench" class="w-4 h-4"></i> Lubrificadores
+            </h3>
+            <div id="list-lubs" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- TABELA DE PREÇOS SUGERIDOS -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Tabela de Preços (Sugestões Rápidas)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Os botões cadastrados aqui aparecem no formulário de <strong>Novo Serviço</strong> para preencher o valor com 1 toque.</p>
+          </div>
+          <form id="price-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Serviço</label>
+              <select id="price-tipo" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold">
+                <option value="PRECO_LAV">Lavação</option>
+                <option value="PRECO_LUB">Lubrificação</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Descrição</label>
+              <input id="price-nome" type="text" required placeholder="Ex: Cavalo, Carreta, Bitrem" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
+              <input id="price-valor" type="text" inputmode="decimal" required placeholder="0,00" class="w-full font-plate px-3 py-2.5 rounded-xl border border-slate-200 text-sm">
+            </div>
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+              + Salvar Preço
+            </button>
+          </form>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div>
+              <h3 class="text-xs font-bold text-emerald-800 uppercase mb-2">Sugestões de Lavação</h3>
+              <div id="list-preco-lav" class="space-y-2"></div>
+            </div>
+            <div>
+              <h3 class="text-xs font-bold text-sky-800 uppercase mb-2">Sugestões de Lubrificação</h3>
+              <div id="list-preco-lub" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 max-w-md space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Alterar PIN do Admin</h3>
+          <div class="flex gap-2">
+            <input id="admin-new-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Novo PIN" class="flex-1 font-plate px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <button id="btn-save-admin-pin" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Salvar PIN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTÓRICO & EDIÇÃO -->
+      <section id="tab-historico" class="hidden space-y-3 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 items-center">
+          <input id="hist-search" type="text" placeholder="Buscar placa, chefe, caixa ou lubrificador..."
+            class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm">
+          <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+            <option value="">Todos serviços</option>
+            <option value="LAVACAO">Lavação</option>
+            <option value="LUBRIFICACAO">Lubrificação</option>
+            <option value="AMBOS">Lavação + Lub.</option>
+          </select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-[10px]">
+              <tr>
+                <th class="px-4 py-3">Placa</th>
+                <th class="px-4 py-3">Serviço</th>
+                <th class="px-4 py-3">Data</th>
+                <th class="px-4 py-3">Lançado por</th>
+                <th class="px-4 py-3">Pago por</th>
+                <th class="px-4 py-3">Lubrificador</th>
+                <th class="px-4 py-3">Valor</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="hist-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES DA PLANILHA & BACKUP -->
+      <section id="tab-config" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-2xl">
+          <h2 class="text-base font-bold text-slate-900">Conexão com Google Planilhas</h2>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">URL do Web App (Google Apps Script)</label>
+              <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-slate-900 focus:outline-none">
+            </div>
+            <div class="max-w-[180px]">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Prazo do Vale Banho (dias)</label>
+              <input id="cfg-days" type="number" min="1" max="365" value="30"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold">
+            </div>
+            <button id="btn-save-cfg" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">
+              Salvar e Conectar
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 max-w-2xl">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 class="text-base font-bold text-slate-900">Exportar Backup</h2>
+            <div class="flex gap-2">
+              <button id="btn-export-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Baixar CSV
+              </button>
+              <button id="btn-export-json" type="button" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Baixar JSON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 max-w-2xl">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-slate-900">Código Apps Script v6</h2>
+            <button id="btn-copy-gs" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
+              Copiar código
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">Você também encontra este código no arquivo <code>apps_script_v6.gs</code> dentro da pasta do aplicativo. Ao atualizar, implante como <strong>Nova versão</strong>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL EDIÇÃO DE LANÇAMENTO -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Editar Lançamento</h3>
+        <button id="edit-close" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="edit-form" class="space-y-3">
+        <input id="edit-id" type="hidden">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Placa</label>
+            <input id="edit-plate" type="text" maxlength="8" required class="w-full uppercase font-plate font-bold px-3 py-2 rounded-xl border border-slate-200 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
+            <input id="edit-valor" type="text" inputmode="decimal" required class="w-full font-plate font-bold px-3 py-2 rounded-xl border border-slate-200 text-sm">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Serviço</label>
+            <select id="edit-servico" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+              <option value="LAVACAO">Lavação</option>
+              <option value="LUBRIFICACAO">Lubrificação</option>
+              <option value="AMBOS">Lavação + Lub.</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status</label>
+            <select id="edit-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+              <option value="AGUARDANDO_LAVAGEM">Na fila</option>
+              <option value="LAVANDO">Lavando</option>
+              <option value="AGUARDANDO_PAGAMENTO">Aguard. Pgto</option>
+              <option value="PAGO">Pago</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Lançado por</label>
+            <input id="edit-resp" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pago por</label>
+            <input id="edit-pagopor" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Lubrificador</label>
+          <select id="edit-lub" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium">
+            <option value="">— Nenhum —</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Observação</label>
+          <input id="edit-obs" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancelar</button>
+          <button id="edit-save-btn" type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAÇÃO -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900"></h3>
+      <p id="confirm-msg" class="text-sm text-slate-600"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700">Cancelar</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-bold text-white">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/api.js"></script>
+  <script>
+    const STATE = {
+      cfg: CL_CONFIG.loadAppConfig(),
+      cadastros: CL_CONFIG.loadCadastros(),
+      records: [],
+      user: null,
+      confirmAction: null
+    };
+
+    CL_UTILS.registerSW();
+
+    function askConfirm(title, msg, onOk, okColor = 'bg-rose-600 hover:bg-rose-700') {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      document.getElementById('confirm-ok').className = `px-4 py-2 rounded-xl ${okColor} text-sm font-bold text-white`;
+      STATE.confirmAction = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    document.getElementById('confirm-cancel').onclick = () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+    };
+    document.getElementById('confirm-ok').onclick = async () => {
+      const fn = STATE.confirmAction;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+      if (fn) await fn();
+    };
+
+    function getAdmin() {
+      return STATE.cadastros.find(c => c.tipo === 'SUPER') || { id: 'admin', tipo: 'SUPER', nome: 'Admin', pin: '9999' };
+    }
+
+    function tryLogin() {
+      const pin = document.getElementById('login-pin-input').value.trim();
+      const admin = getAdmin();
+      const err = document.getElementById('login-error');
+      if (String(admin.pin) !== pin) {
+        err.textContent = 'PIN incorreto.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      STATE.user = admin;
+      CL_CONFIG.saveSession(admin);
+      enterApp();
+    }
+    document.getElementById('login-submit-btn').onclick = tryLogin;
+    document.getElementById('login-pin-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') tryLogin();
+    });
+
+    document.getElementById('btn-logout').onclick = () => {
+      STATE.user = null;
+      CL_CONFIG.saveSession(null);
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-pin-input').value = '';
+    };
+
+    function enterApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('cfg-url').value = STATE.cfg.url || '';
+      document.getElementById('cfg-days').value = STATE.cfg.validityDays || 30;
+      renderAll();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'cadastros', 'historico', 'config'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.toggle('tab-active', b.dataset.tab === tab);
+        b.classList.toggle('tab-inactive', b.dataset.tab !== tab);
+      });
+    }
+    document.querySelectorAll('.nav-tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+    document.getElementById('cad-tipo').addEventListener('change', e => {
+      document.getElementById('cad-pin-wrap').classList.toggle('hidden', e.target.value === 'LUBRIFICADOR');
+    });
+
+    async function persistCadastros() {
+      CL_CONFIG.saveCadastros(STATE.cadastros);
+      if (CL_API.hasUrl(STATE.cfg)) {
+        try {
+          await CL_API.saveCadastros(STATE.cfg.url, STATE.cadastros);
+          CL_UTILS.showToast('Salvo na planilha!', 'success');
+        } catch (err) {
+          CL_UTILS.showToast('Salvo localmente, erro na planilha: ' + err.message, 'amber');
+        }
+      } else {
+        CL_UTILS.showToast('Salvo localmente (planilha ainda não conectada).', 'amber');
+      }
+      renderCadastros();
+    }
+
+    document.getElementById('cad-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const tipo = document.getElementById('cad-tipo').value;
+      const nome = document.getElementById('cad-nome').value.trim();
+      const pin = tipo === 'LUBRIFICADOR' ? '' : document.getElementById('cad-pin').value.trim();
+      if (!nome) return;
+      if (tipo !== 'LUBRIFICADOR' && !pin) {
+        CL_UTILS.showToast('Informe um PIN de acesso.', 'error');
+        return;
+      }
+      STATE.cadastros.push({ id: tipo.toLowerCase() + '_' + Date.now(), tipo, nome, pin });
+      document.getElementById('cad-form').reset();
+      document.getElementById('cad-pin-wrap').classList.remove('hidden');
+      await persistCadastros();
+    });
+
+    document.getElementById('price-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const tipo = document.getElementById('price-tipo').value;
+      const nome = document.getElementById('price-nome').value.trim();
+      const valor = CL_UTILS.parseBRL(document.getElementById('price-valor').value);
+      if (!nome || valor <= 0) {
+        CL_UTILS.showToast('Informe descrição e valor válido.', 'error');
+        return;
+      }
+      STATE.cadastros.push({
+        id: 'prc_' + Date.now(),
+        tipo,
+        nome,
+        pin: CL_UTILS.formatMoneyInput(valor)
+      });
+      document.getElementById('price-form').reset();
+      await persistCadastros();
+    });
+
+    document.getElementById('btn-save-admin-pin').onclick = async () => {
+      const novo = document.getElementById('admin-new-pin').value.trim();
+      if (novo.length < 4) {
+        CL_UTILS.showToast('Use pelo menos 4 dígitos.', 'error');
+        return;
+      }
+      const admin = STATE.cadastros.find(c => c.tipo === 'SUPER');
+      if (admin) admin.pin = novo;
+      else STATE.cadastros.unshift({ id: 'admin', tipo: 'SUPER', nome: 'Admin', pin: novo });
+      document.getElementById('admin-new-pin').value = '';
+      await persistCadastros();
+    };
+
+    function renderCadGroup(elId, tipo) {
+      const list = STATE.cadastros.filter(c => c.tipo === tipo);
+      const el = document.getElementById(elId);
+      const isPrice = tipo === 'PRECO_LAV' || tipo === 'PRECO_LUB';
+      el.innerHTML = list.length
+        ? list.map(c => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-slate-900 truncate">${CL_UTILS.escapeHtml(c.nome)}</p>
+              ${isPrice
+                ? `<p class="text-xs font-extrabold text-emerald-700">${CL_UTILS.formatBRL(CL_UTILS.parseBRL(c.pin))}</p>`
+                : (tipo !== 'LUBRIFICADOR' ? `<p class="text-[10px] font-plate text-slate-500">PIN: ${CL_UTILS.escapeHtml(c.pin)}</p>` : '<p class="text-[10px] text-slate-400">Sem login</p>')}
+            </div>
+            <button type="button" data-del-cad="${CL_UTILS.escapeHtml(c.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Remover">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>`).join('')
+        : '<p class="text-xs text-slate-400">Nenhum cadastrado.</p>';
+      el.querySelectorAll('[data-del-cad]').forEach(btn => {
+        btn.onclick = () => {
+          const item = STATE.cadastros.find(x => x.id === btn.dataset.delCad);
+          if (!item) return;
+          askConfirm('Remover item', `Remover "${item.nome}"?`, async () => {
+            STATE.cadastros = STATE.cadastros.filter(x => x.id !== item.id);
+            await persistCadastros();
+          });
+        };
+      });
+    }
+
+    function renderCadastros() {
+      renderCadGroup('list-chefes', 'CHEFE');
+      renderCadGroup('list-caixas', 'CAIXA');
+      renderCadGroup('list-lubs', 'LUBRIFICADOR');
+      renderCadGroup('list-preco-lav', 'PRECO_LAV');
+      renderCadGroup('list-preco-lub', 'PRECO_LUB');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Modal de Edição de Lançamento
+    function openEditModal(rec) {
+      document.getElementById('edit-id').value = rec.id;
+      document.getElementById('edit-plate').value = rec.plate;
+      document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
+      document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
+      document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
+      document.getElementById('edit-resp').value = rec.responsavel || '';
+      document.getElementById('edit-pagopor').value = rec.pagoPor || '';
+      document.getElementById('edit-obs').value = rec.obs || '';
+
+      const lubSel = document.getElementById('edit-lub');
+      const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
+      lubSel.innerHTML = '<option value="">— Nenhum —</option>' +
+        lubs.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
+      if (rec.lubrificador && !lubs.some(l => l.nome === rec.lubrificador)) {
+        lubSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.lubrificador)}">${CL_UTILS.escapeHtml(rec.lubrificador)}</option>`;
+      }
+      lubSel.value = rec.lubrificador || '';
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    const closeEdit = () => document.getElementById('edit-modal').classList.add('hidden');
+    document.getElementById('edit-close').onclick = closeEdit;
+    document.getElementById('edit-cancel').onclick = closeEdit;
+
+    document.getElementById('edit-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const plate = CL_UTILS.normalizePlate(document.getElementById('edit-plate').value);
+      const valor = CL_UTILS.parseBRL(document.getElementById('edit-valor').value);
+      if (plate.length < 5) {
+        CL_UTILS.showToast('Placa inválida.', 'error');
+        return;
+      }
+      const btn = document.getElementById('edit-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        await CL_API.editRecord(STATE.cfg.url, {
+          id,
+          plate,
+          valor,
+          servico: document.getElementById('edit-servico').value,
+          status: document.getElementById('edit-status').value,
+          responsavel: document.getElementById('edit-resp').value.trim(),
+          pagoPor: document.getElementById('edit-pagopor').value.trim(),
+          lubrificador: document.getElementById('edit-lub').value,
+          obs: document.getElementById('edit-obs').value.trim()
+        });
+        closeEdit();
+        CL_UTILS.showToast('Lançamento atualizado!', 'success');
+        await syncData(false);
+      } catch (err) {
+        CL_UTILS.showToast('Erro ao editar: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Salvar alterações';
+      }
+    });
+
+    async function syncData(showFeedback = false) {
+      const warnEl = document.getElementById('api-warning');
+      const loginStatus = document.getElementById('login-sync-status');
+      if (!CL_API.hasUrl(STATE.cfg)) {
+        warnEl.textContent = 'Planilha do Google não conectada. Vá em "Planilha & Backup" e cole a URL do Web App.';
+        warnEl.classList.remove('hidden');
+        loginStatus.textContent = 'Modo local (planilha não configurada)';
+        return;
+      }
+      try {
+        const data = await CL_API.fetchAll(STATE.cfg.url);
+        STATE.records = data.records;
+        if (data.cadastros) {
+          STATE.cadastros = data.cadastros;
+          CL_CONFIG.saveCadastros(STATE.cadastros);
+        }
+        if (data.apiVersion > 0 && data.apiVersion < 6) {
+          warnEl.textContent = 'Apps Script desatualizado! Implante o código apps_script_v6.gs como "Nova versão".';
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+        loginStatus.textContent = 'Conectado à planilha';
+        if (STATE.user) renderAll();
+        CL_API.updateOfflineBanner(document.getElementById('offline-banner'), Boolean(data.offline), Number(data.pendingCount) || 0);
+        if (data.offline) {
+          loginStatus.textContent = 'Modo offline (dados locais)';
+        } else if (data.syncedCount > 0) {
+          CL_UTILS.showToast(`${data.syncedCount} ${data.syncedCount === 1 ? 'ação offline sincronizada' : 'ações offline sincronizadas'}!`, 'success');
+        }
+        if (showFeedback) CL_UTILS.showToast(data.offline ? 'Sem internet — mostrando dados salvos no aparelho.' : 'Dados atualizados!', data.offline ? 'amber' : 'success');
+      } catch (err) {
+        loginStatus.textContent = 'Falha ao conectar na planilha';
+        if (showFeedback) CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      }
+    }
+    document.getElementById('btn-refresh').onclick = () => syncData(true);
+
+    document.getElementById('btn-save-cfg').onclick = async () => {
+      STATE.cfg = {
+        url: document.getElementById('cfg-url').value.trim(),
+        validityDays: Math.max(1, Math.min(365, Math.floor(Number(document.getElementById('cfg-days').value) || 30)))
+      };
+      CL_CONFIG.saveAppConfig(STATE.cfg);
+      await syncData(true);
+    };
+
+    document.getElementById('btn-export-csv').onclick = () => {
+      const header = 'ID;Placa;DataHora;Servico;Status;DataPagamento;Valor;Responsavel;PagoPor;Lubrificador;Observacao\n';
+      const rows = STATE.records.map(r => [
+        r.id, r.plate, r.date, r.servico, r.status, r.paidAt, String(r.valor).replace('.', ','),
+        `"${(r.responsavel || '').replace(/"/g, '""')}"`,
+        `"${(r.pagoPor || '').replace(/"/g, '""')}"`,
+        `"${(r.lubrificador || '').replace(/"/g, '""')}"`,
+        `"${(r.obs || '').replace(/"/g, '""')}"`
+      ].join(';')).join('\n');
+      CL_UTILS.downloadFile('\uFEFF' + header + rows, `controle_lavacoes_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
+      CL_UTILS.showToast('CSV baixado!', 'success');
+    };
+
+    document.getElementById('btn-export-json').onclick = () => {
+      CL_UTILS.downloadFile(JSON.stringify({ exportedAt: new Date().toISOString(), cadastros: STATE.cadastros, records: STATE.records }, null, 2),
+        `backup_lavacoes_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+      CL_UTILS.showToast('Backup JSON baixado!', 'success');
+    };
+
+    document.getElementById('btn-copy-gs').onclick = async () => {
+      try {
+        const res = await fetch('./apps_script_v6.gs');
+        const txt = await res.text();
+        await CL_UTILS.copyText(txt);
+        CL_UTILS.showToast('Código Apps Script v6 copiado!', 'success');
+      } catch (e) {
+        CL_UTILS.showToast('Abra o arquivo apps_script_v6.gs na pasta do app.', 'amber');
+      }
+    };
+
+    function renderAll() {
+      const wait = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
+      const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
+
+      document.getElementById('fila-count-badge').textContent = wait.length;
+      document.getElementById('fila-list').innerHTML = wait.length
+        ? wait.map(r => {
+          const nextAct = CL_UTILS.getNextQueueAction(r.status);
+          return `
+          <div class="px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-plate font-bold text-sm px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+                ${CL_UTILS.getStatusBadgeHtml(r.status)}${r.pendingSync ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Pendente sync</span>' : ''}
+                ${CL_UTILS.getServiceBadgeHtml(r.servico)}
+                <span class="text-xs font-extrabold text-slate-900">${CL_UTILS.formatBRL(r.valor)}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">${CL_UTILS.formatDateTimeBR(r.date)}${r.responsavel ? ' · ' + CL_UTILS.escapeHtml(r.responsavel) : ''}${r.lubrificador ? ' · Lub: ' + CL_UTILS.escapeHtml(r.lubrificador) : ''}</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              ${nextAct ? `<button type="button" data-adv-id="${CL_UTILS.escapeHtml(r.id)}" data-adv-next="${nextAct.next}" class="btn-adv px-2.5 py-1.5 rounded-lg ${nextAct.cls} text-white text-xs font-bold">${nextAct.label}</button>` : ''}
+              <button type="button" data-pay-id="${CL_UTILS.escapeHtml(r.id)}" data-pay-plate="${CL_UTILS.escapeHtml(r.plate)}" class="btn-pay px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Pagar</button>
+            </div>
+          </div>`;
+        }).join('')
+        : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo na fila.</div>';
+
+      document.querySelectorAll('.btn-adv').forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            await CL_API.updateStatus(STATE.cfg.url, btn.dataset.advId, btn.dataset.advNext);
+            CL_UTILS.showToast('Status atualizado!', 'success');
+            await syncData(false);
+          } catch (err) {
+            CL_UTILS.showToast('Erro: ' + err.message, 'error');
+          }
+        };
+      });
+      document.querySelectorAll('.btn-pay').forEach(btn => {
+        btn.onclick = () => askConfirm('Confirmar pagamento', `Marcar ${CL_UTILS.formatPlateDisplay(btn.dataset.payPlate)} como PAGO por Admin?`, async () => {
+          try {
+            await CL_API.confirmPayment(STATE.cfg.url, btn.dataset.payId, 'Admin');
+            CL_UTILS.showToast('Pagamento confirmado!', 'success');
+            await syncData(false);
+          } catch (err) {
+            CL_UTILS.showToast('Erro: ' + err.message, 'error');
+          }
+        }, 'bg-emerald-600 hover:bg-emerald-700');
+      });
+
+      const now = Date.now();
+      const todayStart = CL_UTILS.startOfDay(new Date()).getTime();
+      const dNow = new Date();
+      const monthStart = new Date(dNow.getFullYear(), dNow.getMonth(), 1).getTime();
+      let g12 = 0, g12q = 0, hj = 0, hjq = 0, ms = 0, msq = 0;
+      const lubCount = {}, chefeM = {};
+      paid.forEach(r => {
+        const t = new Date(r.paidAt || r.date).getTime();
+        const v = Number(r.valor) || 0;
+        if (now - t <= CL_CONFIG.MS_12H) { g12 += v; g12q++; }
+        if (t >= todayStart) { hj += v; hjq++; }
+        if (t >= monthStart) {
+          ms += v; msq++;
+          const ch = r.responsavel || 'Sem responsável';
+          chefeM[ch] = (chefeM[ch] || 0) + v;
+          if ((r.servico === 'LUBRIFICACAO' || r.servico === 'AMBOS') && r.lubrificador) {
+            lubCount[r.lubrificador] = (lubCount[r.lubrificador] || 0) + 1;
+          }
+        }
+      });
+
+      document.getElementById('kpi-12h').textContent = CL_UTILS.formatBRL(g12);
+      document.getElementById('kpi-12h-qtd').textContent = `${g12q} serviços`;
+      document.getElementById('kpi-hoje').textContent = CL_UTILS.formatBRL(hj);
+      document.getElementById('kpi-hoje-qtd').textContent = `${hjq} serviços`;
+      document.getElementById('kpi-mes').textContent = CL_UTILS.formatBRL(ms);
+      document.getElementById('kpi-mes-qtd').textContent = `${msq} serviços`;
+
+      const lubEntries = Object.entries(lubCount).sort((a, b) => b[1] - a[1]);
+      document.getElementById('lub-month-list').innerHTML = lubEntries.length
+        ? lubEntries.map(([n, q]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-sky-700">${q} lub.</span></div>`).join('')
+        : '<p class="text-slate-400">Nenhuma lubrificação neste mês.</p>';
+
+      const chEntries = Object.entries(chefeM).sort((a, b) => b[1] - a[1]);
+      document.getElementById('chefe-month-list').innerHTML = chEntries.length
+        ? chEntries.map(([n, v]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-emerald-700">${CL_UTILS.formatBRL(v)}</span></div>`).join('')
+        : '<p class="text-slate-400">Nenhum pagamento neste mês.</p>';
+
+      renderCadastros();
+
+      const q = document.getElementById('hist-search').value.trim().toUpperCase();
+      const svc = document.getElementById('hist-filter-svc').value;
+      const filtered = STATE.records.filter(r => {
+        if (svc && r.servico !== svc) return false;
+        if (!q) return true;
+        return r.plate.includes(q)
+          || (r.responsavel || '').toUpperCase().includes(q)
+          || (r.pagoPor || '').toUpperCase().includes(q)
+          || (r.lubrificador || '').toUpperCase().includes(q);
+      }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      document.getElementById('hist-table-body').innerHTML = filtered.length
+        ? filtered.slice(0, 300).map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-plate font-bold">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</td>
+            <td class="px-4 py-3">${CL_UTILS.getServiceBadgeHtml(r.servico)}</td>
+            <td class="px-4 py-3 text-slate-600">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}</td>
+            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.responsavel || '—')}</td>
+            <td class="px-4 py-3 font-medium">${CL_UTILS.escapeHtml(r.pagoPor || '—')}</td>
+            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.lubrificador || '—')}</td>
+            <td class="px-4 py-3 font-bold">${CL_UTILS.formatBRL(r.valor)}</td>
+            <td class="px-4 py-3">${CL_UTILS.getStatusBadgeHtml(r.status)}${r.pendingSync ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Pendente sync</span>' : ''}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button type="button" data-edit-rec="${CL_UTILS.escapeHtml(r.id)}" class="btn-edit-rec p-1.5 rounded-lg text-sky-600 hover:bg-sky-50" title="Editar">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-del-rec="${CL_UTILS.escapeHtml(r.id)}" data-del-plate="${CL_UTILS.escapeHtml(r.plate)}" class="btn-del-rec p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Excluir">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
+
+      document.querySelectorAll('.btn-edit-rec').forEach(btn => {
+        btn.onclick = () => {
+          const rec = STATE.records.find(x => x.id === btn.dataset.editRec);
+          if (rec) openEditModal(rec);
+        };
+      });
+      document.querySelectorAll('.btn-del-rec').forEach(btn => {
+        btn.onclick = () => askConfirm('Excluir registro', `Excluir definitivamente o registro de ${CL_UTILS.formatPlateDisplay(btn.dataset.delPlate)}?`, async () => {
+          try {
+            await CL_API.deleteRecord(STATE.cfg.url, btn.dataset.delRec);
+            CL_UTILS.showToast('Registro excluído.', 'success');
+            await syncData(false);
+          } catch (err) {
+            CL_UTILS.showToast('Erro: ' + err.message, 'error');
+          }
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('hist-search').addEventListener('input', renderAll);
+    document.getElementById('hist-filter-svc').addEventListener('change', renderAll);
+
+    const saved = CL_CONFIG.loadSession(STATE.cadastros);
+    if (saved && saved.tipo === 'SUPER') {
+      STATE.user = saved;
+      enterApp();
+    }
+    syncData(false);
+    setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    window.addEventListener('online', () => {
+      CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
+      syncData(false);
+    });
+    window.addEventListener('offline', () => {
+      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, CL_API.getPendingCount());
+    });
+  </script>
+</body>
+</html>
