@@ -123,6 +123,61 @@ window.CL_UTILS = {
     return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lavação</span>';
   },
 
+  parseServiceBreakdown(rec) {
+    const obs = String(rec.obs || '');
+    const lavM = obs.match(/Lav:\s*R\$\s*([\d.,]+)/i);
+    const lubM = obs.match(/Lub:\s*R\$\s*([\d.,]+)/i);
+    const vLav = lavM ? this.parseBRL(lavM[1]) : 0;
+    const vLub = lubM ? this.parseBRL(lubM[1]) : 0;
+    const cleanObs = obs
+      .replace(/Lav:\s*R\$\s*[\d.,]+\s*\|\s*Lub:\s*R\$\s*[\d.,]+(\s*—\s*)?/i, '')
+      .trim();
+    return { vLav, vLub, cleanObs };
+  },
+
+  buildInvoiceText(recs, oneLine = false) {
+    const list = Array.isArray(recs) ? recs : [recs];
+    if (!list.length) return '';
+    let total = 0;
+    const lines = [];
+    const oneLineParts = [];
+
+    list.forEach(r => {
+      const plate = this.formatPlateDisplay(r.plate);
+      const val = Number(r.valor) || 0;
+      total += val;
+      const dtObj = new Date(r.paidAt || r.date);
+      const dt = isNaN(dtObj.getTime()) ? '' : dtObj.toLocaleDateString('pt-BR');
+      const svc = String(r.servico || 'LAVACAO').toUpperCase();
+      const { vLav, vLub, cleanObs } = this.parseServiceBreakdown(r);
+
+      if (svc === 'AMBOS') {
+        if (vLav > 0 || vLub > 0) {
+          lines.push(`- Lavação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLav)}`);
+          lines.push(`- Lubrificação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLub)}`);
+          oneLineParts.push(`Lavação ${this.formatBRL(vLav)} + Lubrificação ${this.formatBRL(vLub)} (placa ${plate})`);
+        } else {
+          lines.push(`- Lavação e Lubrificação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(val)}`);
+          oneLineParts.push(`Lavação e Lubrificação (placa ${plate}): ${this.formatBRL(val)}`);
+        }
+      } else if (svc === 'LUBRIFICACAO') {
+        lines.push(`- Lubrificação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(val)}`);
+        oneLineParts.push(`Lubrificação (placa ${plate}): ${this.formatBRL(val)}`);
+      } else {
+        lines.push(`- Lavação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(val)}`);
+        oneLineParts.push(`Lavação (placa ${plate}): ${this.formatBRL(val)}`);
+      }
+      if (cleanObs) {
+        lines.push(`  Obs: ${cleanObs}`);
+      }
+    });
+
+    if (oneLine) {
+      return `Prestação de serviço: ${oneLineParts.join('; ')}. Valor total: ${this.formatBRL(total)}.`;
+    }
+    return `DESCRIÇÃO DOS SERVIÇOS:\n${lines.join('\n')}\n\nVALOR TOTAL: ${this.formatBRL(total)}`;
+  },
+
   getPriceSuggestions(cadastros, tipo) {
     const list = (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
       id: c.id,

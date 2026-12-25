@@ -84,6 +84,15 @@ window.CL_API = {
         r.obs = String(payload.obs || '').trim();
         r.pendingSync = true;
       }
+    } else if (a === 'transfer_pending') {
+      const ids = Array.isArray(payload.recordIds) ? payload.recordIds.map(String) : [];
+      const next = String(payload.nextChefe || '').trim();
+      records.forEach(r => {
+        if (ids.includes(String(r.id)) && CL_UTILS.isActiveInQueue(r.status)) {
+          r.responsavel = next;
+          r.pendingSync = true;
+        }
+      });
     } else if (a === 'delete') {
       const idx = records.findIndex(x => String(x.id) === String(payload.id));
       if (idx !== -1) records.splice(idx, 1);
@@ -304,6 +313,9 @@ window.CL_API = {
   editRecord(url, rec) { return this.post(url, Object.assign({ action: 'edit' }, rec)); },
   deleteRecord(url, id) { return this.post(url, { action: 'delete', id }); },
   saveCadastros(url, cadastros) { return this.post(url, { action: 'cad_save', cadastros }); },
+  transferPending(url, nextChefe, recordIds) {
+    return this.post(url, { action: 'transfer_pending', nextChefe, recordIds: Array.isArray(recordIds) ? recordIds : [] });
+  },
   async changeMyPin(url, oldPin, newPin) {
     if (!navigator.onLine) throw new Error('Conecte-se à internet para alterar sua senha.');
     const token = CL_CONFIG.loadToken();

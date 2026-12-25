@@ -102,6 +102,9 @@
           <button data-tab="historico" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5">
             <i data-lucide="history" class="w-3.5 h-3.5"></i> Histórico
           </button>
+          <button data-tab="nf" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Nota Fiscal
+          </button>
         </div>
       </nav>
     </header>
@@ -142,7 +145,9 @@
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
               <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i> Faturamento &amp; Produção
             </h2>
-            <span class="text-[11px] text-slate-400">Somente pagos</span>
+            <button id="btn-close-shift" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i> Fechar turno
+            </button>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -318,11 +323,49 @@
           </table>
         </div>
       </section>
+      <!-- ABA: NOTA FISCAL -->
+      <section id="tab-nf" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i> Texto pronto para Nota Fiscal
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Marque um ou mais serviços abaixo para gerar a descrição pronta com copiar e colar.</p>
+            </div>
+            <button id="nf-clear-sel" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              Limpar seleção (<span id="nf-sel-count">0</span>)
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <textarea id="nf-output" readonly rows="6" placeholder="Selecione pelo menos um serviço na lista abaixo..."
+              class="w-full p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button id="nf-copy-full" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copiar descrição completa
+              </button>
+              <button id="nf-copy-line" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="align-left" class="w-4 h-4"></i> Copiar em 1 linha
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-200 flex flex-wrap gap-2 items-center bg-slate-50">
+            <input id="nf-search" type="text" placeholder="Buscar placa para nota fiscal..."
+              class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-slate-900 focus:outline-none">
+          </div>
+          <div id="nf-list" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto"></div>
+        </div>
+      </section>
+
     </main>
 
     <!-- Bottom Nav Mobile -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 safe-pb shadow-lg">
-      <div class="grid grid-cols-4 h-16">
+      <div class="grid grid-cols-5 h-16">
         <button data-tab="inicio" class="nav-bottom bottom-nav-active flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold">
           <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Início</span>
         </button>
@@ -336,8 +379,58 @@
         <button data-tab="historico" class="nav-bottom bottom-nav-inactive flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold">
           <i data-lucide="history" class="w-5 h-5"></i><span>Histórico</span>
         </button>
+        <button data-tab="nf" class="nav-bottom bottom-nav-inactive flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold">
+          <i data-lucide="file-text" class="w-5 h-5"></i><span>Nota</span>
+        </button>
       </div>
     </nav>
+  </div>
+
+  <!-- MODAL FECHAR TURNO / PASSAGEM DE PENDÊNCIAS -->
+  <div id="shift-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="arrow-right-left" class="w-4 h-4 text-emerald-600"></i> Fechar turno
+        </h3>
+        <button id="shift-close" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <p class="text-[11px] font-semibold text-emerald-800">Meu turno (12h)</p>
+          <p id="shift-sum-val" class="text-lg font-extrabold text-emerald-900">R$ 0,00</p>
+          <p id="shift-sum-qtd" class="text-[10px] text-emerald-700">0 serviços pagos</p>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <p class="text-[11px] font-semibold text-amber-800">Pendências na fila</p>
+          <p id="shift-pend-qtd" class="text-lg font-extrabold text-amber-900">0</p>
+          <p class="text-[10px] text-amber-700">veículos ativos</p>
+        </div>
+      </div>
+
+      <div id="shift-pend-box" class="hidden space-y-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <p class="text-xs font-bold text-slate-800">Passar lavações pendentes para o próximo Chefe:</p>
+        <div id="shift-pend-list" class="max-h-36 overflow-y-auto space-y-1 text-xs"></div>
+        <select id="shift-next-chefe" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-sm font-semibold focus:border-emerald-600 focus:outline-none">
+          <option value="">Selecione o próximo chefe...</option>
+        </select>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button id="shift-copy-btn" type="button" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5">
+          <i data-lucide="copy" class="w-4 h-4"></i> Copiar resumo do turno (WhatsApp)
+        </button>
+        <button id="shift-transfer-btn" type="button" class="hidden w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+          Passar pendências e fechar turno
+        </button>
+        <button id="shift-exit-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+          Sair sem transferir
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL ALTERAR SENHA -->
@@ -501,7 +594,7 @@
     }
 
     function switchTab(tab) {
-      ['inicio', 'novo', 'aguardando', 'historico'].forEach(t => {
+      ['inicio', 'novo', 'aguardando', 'historico', 'nf'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-tab').forEach(b => {
@@ -998,6 +1091,108 @@
     }
     syncData(false);
     setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    function getMyShiftPending() {
+      if (!STATE.user) return [];
+      return STATE.records.filter(r =>
+        CL_UTILS.isActiveInQueue(r.status) &&
+        (!r.responsavel || r.responsavel === STATE.user.nome)
+      );
+    }
+
+    function getShiftSummaryText() {
+      const now = Date.now();
+      const paid12h = STATE.records.filter(r =>
+        r.status === 'PAGO' &&
+        r.responsavel === STATE.user.nome &&
+        (now - new Date(r.paidAt || r.date).getTime() <= CL_CONFIG.MS_12H)
+      );
+      const total = paid12h.reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      const pend = getMyShiftPending();
+      const dt = new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      let msg = `*FECHAMENTO DE TURNO — ${STATE.user.nome}*\n${dt}\n\nPagos (12h): ${paid12h.length} serviços\nTotal faturado: ${CL_UTILS.formatBRL(total)}`;
+      if (pend.length) {
+        msg += `\n\nPendências na fila (${pend.length}):\n` + pend.map(p => `- ${CL_UTILS.formatPlateDisplay(p.plate)} (${CL_UTILS.getStatusLabel(p.status)})`).join('\n');
+      }
+      return msg;
+    }
+
+    function openShiftModal() {
+      const now = Date.now();
+      const paid12h = STATE.records.filter(r =>
+        r.status === 'PAGO' &&
+        r.responsavel === STATE.user.nome &&
+        (now - new Date(r.paidAt || r.date).getTime() <= CL_CONFIG.MS_12H)
+      );
+      const total = paid12h.reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      const pend = getMyShiftPending();
+
+      document.getElementById('shift-sum-val').textContent = CL_UTILS.formatBRL(total);
+      document.getElementById('shift-sum-qtd').textContent = `${paid12h.length} serviços pagos`;
+      document.getElementById('shift-pend-qtd').textContent = pend.length;
+
+      const pendBox = document.getElementById('shift-pend-box');
+      const transBtn = document.getElementById('shift-transfer-btn');
+      const exitBtn = document.getElementById('shift-exit-btn');
+
+      if (pend.length > 0) {
+        pendBox.classList.remove('hidden');
+        transBtn.classList.remove('hidden');
+        exitBtn.textContent = 'Sair sem transferir';
+        document.getElementById('shift-pend-list').innerHTML = pend.map(r => `
+          <div class="flex items-center justify-between py-1 px-2 rounded-lg bg-white border border-slate-200">
+            <span class="font-plate font-bold text-slate-900">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+            <span>${CL_UTILS.getStatusBadgeHtml(r.status)}</span>
+          </div>`).join('');
+        const others = STATE.cadastros.filter(c => c.tipo === 'CHEFE' && c.nome !== STATE.user.nome);
+        const sel = document.getElementById('shift-next-chefe');
+        sel.innerHTML = '<option value="">Selecione o próximo chefe...</option>' +
+          others.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      } else {
+        pendBox.classList.add('hidden');
+        transBtn.classList.add('hidden');
+        exitBtn.textContent = 'Encerrar turno e sair';
+      }
+
+      document.getElementById('shift-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('btn-close-shift').onclick = openShiftModal;
+    document.getElementById('shift-close').onclick = () => document.getElementById('shift-modal').classList.add('hidden');
+    document.getElementById('shift-copy-btn').onclick = async () => {
+      await CL_UTILS.copyText(getShiftSummaryText());
+      CL_UTILS.showToast('Resumo do turno copiado!', 'success');
+    };
+    document.getElementById('shift-exit-btn').onclick = () => {
+      document.getElementById('shift-modal').classList.add('hidden');
+      document.getElementById('btn-logout').click();
+    };
+    document.getElementById('shift-transfer-btn').onclick = async () => {
+      const nextChefe = document.getElementById('shift-next-chefe').value;
+      if (!nextChefe) {
+        CL_UTILS.showToast('Selecione o próximo chefe de pista.', 'amber');
+        return;
+      }
+      const pendIds = getMyShiftPending().map(r => r.id);
+      const btn = document.getElementById('shift-transfer-btn');
+      btn.disabled = true; btn.textContent = 'Transferindo...';
+      try {
+        const res = await CL_API.transferPending(STATE.cfg.url, nextChefe, pendIds);
+        document.getElementById('shift-modal').classList.add('hidden');
+        CL_UTILS.showToast(
+          res && res.queued
+            ? `Passagem salva offline para ${nextChefe}!`
+            : `${pendIds.length} pendência(s) passada(s) para ${nextChefe}!`,
+          res && res.queued ? 'amber' : 'success'
+        );
+        setTimeout(() => document.getElementById('btn-logout').click(), 600);
+      } catch (err) {
+        CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Passar pendências e fechar turno';
+      }
+    };
+
     const closePinModal = () => {
       document.getElementById('pin-modal').classList.add('hidden');
       document.getElementById('pin-form').reset();
@@ -1040,6 +1235,84 @@
         btn.disabled = false; btn.textContent = 'Salvar senha';
       }
     });
+
+    const NF_SELECTED = new Set();
+
+    function getNfSelectedRecords() {
+      return STATE.records.filter(r => NF_SELECTED.has(String(r.id)))
+        .sort((a, b) => new Date(a.paidAt || a.date) - new Date(b.paidAt || b.date));
+    }
+
+    function updateNfOutput() {
+      const sel = getNfSelectedRecords();
+      const outEl = document.getElementById('nf-output');
+      const cntEl = document.getElementById('nf-sel-count');
+      if (!outEl || !cntEl) return;
+      cntEl.textContent = sel.length;
+      outEl.value = sel.length ? CL_UTILS.buildInvoiceText(sel, false) : '';
+    }
+
+    function renderNfList() {
+      const listEl = document.getElementById('nf-list');
+      const searchEl = document.getElementById('nf-search');
+      if (!listEl || !searchEl) return;
+      const q = searchEl.value.trim().toUpperCase();
+      const sorted = STATE.records.slice()
+        .sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))
+        .filter(r => !q || r.plate.includes(q) || (r.obs || '').toUpperCase().includes(q));
+      if (!sorted.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Nenhum serviço encontrado.</div>';
+        updateNfOutput();
+        return;
+      }
+      listEl.innerHTML = sorted.slice(0, 120).map(r => {
+        const checked = NF_SELECTED.has(String(r.id));
+        return `
+          <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 ${checked ? 'bg-emerald-50/70' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" data-nf-id="${CL_UTILS.escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="nf-chk w-4 h-4 accent-emerald-600 shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-plate font-bold text-xs px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+                  ${CL_UTILS.getServiceBadgeHtml(r.servico)}
+                  ${CL_UTILS.getStatusBadgeHtml(r.status)}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}</p>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-slate-900 shrink-0">${CL_UTILS.formatBRL(r.valor)}</span>
+          </label>`;
+      }).join('');
+      listEl.querySelectorAll('.nf-chk').forEach(chk => {
+        chk.onchange = () => {
+          if (chk.checked) NF_SELECTED.add(String(chk.dataset.nfId));
+          else NF_SELECTED.delete(String(chk.dataset.nfId));
+          renderNfList();
+        };
+      });
+      updateNfOutput();
+    }
+
+    document.getElementById('nf-search').addEventListener('input', renderNfList);
+    document.getElementById('nf-clear-sel').onclick = () => { NF_SELECTED.clear(); renderNfList(); };
+    document.getElementById('nf-copy-full').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, false));
+      CL_UTILS.showToast('Descrição copiada!', 'success');
+    };
+    document.getElementById('nf-copy-line').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, true));
+      CL_UTILS.showToast('Resumo em 1 linha copiado!', 'success');
+    };
+
+    const _origRenderAll = renderAll;
+    renderAll = function() {
+      _origRenderAll();
+      renderNfList();
+    };
 
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');

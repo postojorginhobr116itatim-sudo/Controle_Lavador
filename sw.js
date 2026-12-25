@@ -1,4 +1,4 @@
-const CACHE_NAME = 'controle-lavacoes-v7';
+const CACHE_NAME = 'controle-lavacoes-v10';
 const ASSETS = [
   './',
   './index.html',

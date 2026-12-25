@@ -62,6 +62,10 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5">
+          <button id="btn-change-pin" type="button" title="Alterar senha" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Senha</span>
+          </button>
           <button id="btn-refresh" type="button" class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition" title="Atualizar">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
@@ -81,6 +85,9 @@
           </button>
           <button data-tab="historico" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="history" class="w-3.5 h-3.5"></i> Histórico &amp; Edição
+          </button>
+          <button data-tab="nf" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Nota Fiscal
           </button>
           <button data-tab="config" class="nav-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold tab-inactive flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="settings" class="w-3.5 h-3.5"></i> Planilha &amp; Backup
@@ -309,6 +316,44 @@
           <p class="text-xs text-slate-500">Você também encontra este código no arquivo <code>apps_script_v7.gs</code> dentro da pasta do aplicativo. Ao atualizar, implante como <strong>Nova versão</strong>.</p>
         </div>
       </section>
+      <!-- ABA: NOTA FISCAL -->
+      <section id="tab-nf" class="hidden space-y-4 fade-in">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i> Texto pronto para Nota Fiscal
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Marque um ou mais serviços abaixo para gerar a descrição pronta com copiar e colar.</p>
+            </div>
+            <button id="nf-clear-sel" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              Limpar seleção (<span id="nf-sel-count">0</span>)
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <textarea id="nf-output" readonly rows="6" placeholder="Selecione pelo menos um serviço na lista abaixo..."
+              class="w-full p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none"></textarea>
+            <div class="flex flex-wrap gap-2">
+              <button id="nf-copy-full" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-4 h-4"></i> Copiar descrição completa
+              </button>
+              <button id="nf-copy-line" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="align-left" class="w-4 h-4"></i> Copiar em 1 linha
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-3 border-b border-slate-200 flex flex-wrap gap-2 items-center bg-slate-50">
+            <input id="nf-search" type="text" placeholder="Buscar placa para nota fiscal..."
+              class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-slate-900 focus:outline-none">
+          </div>
+          <div id="nf-list" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto"></div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -373,6 +418,42 @@
         <div class="flex gap-2 justify-end pt-2">
           <button id="edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancelar</button>
           <button id="edit-save-btn" type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ALTERAR SENHA -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+          <i data-lucide="key-round" class="w-4 h-4 text-emerald-600"></i> Alterar senha do Admin
+        </h3>
+        <button id="pin-close" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="pin-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Senha atual (PIN)</label>
+          <input id="pin-old" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nova senha (mín. 4 dígitos)</label>
+          <input id="pin-new" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Confirmar nova senha</label>
+          <input id="pin-confirm" type="password" inputmode="numeric" maxlength="8" required placeholder="••••"
+            class="w-full font-plate text-center text-lg tracking-[0.3em] px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-slate-900 focus:outline-none">
+        </div>
+        <p id="pin-error" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
+        <div class="flex gap-2 justify-end pt-1">
+          <button id="pin-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button id="pin-save-btn" type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar senha</button>
         </div>
       </form>
     </div>
@@ -467,7 +548,7 @@
     }
 
     function switchTab(tab) {
-      ['dashboard', 'cadastros', 'historico', 'config'].forEach(t => {
+      ['dashboard', 'cadastros', 'historico', 'nf', 'config'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.nav-tab').forEach(b => {
@@ -896,6 +977,127 @@
     }
     syncData(false);
     setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    const closePinModal = () => {
+      document.getElementById('pin-modal').classList.add('hidden');
+      document.getElementById('pin-form').reset();
+      document.getElementById('pin-error').classList.add('hidden');
+    };
+    document.getElementById('btn-change-pin').onclick = () => {
+      document.getElementById('pin-modal').classList.remove('hidden');
+      document.getElementById('pin-old').focus();
+      if (window.lucide) lucide.createIcons();
+    };
+    document.getElementById('pin-close').onclick = closePinModal;
+    document.getElementById('pin-cancel').onclick = closePinModal;
+    document.getElementById('pin-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('pin-error');
+      const oldPin = document.getElementById('pin-old').value.trim();
+      const newPin = document.getElementById('pin-new').value.trim();
+      const confPin = document.getElementById('pin-confirm').value.trim();
+      errEl.classList.add('hidden');
+      if (newPin.length < 4) {
+        errEl.textContent = 'A nova senha deve ter pelo menos 4 dígitos.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPin !== confPin) {
+        errEl.textContent = 'As senhas novas não coincidem.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('pin-save-btn');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try {
+        await CL_API.changeMyPin(STATE.cfg.url, oldPin, newPin);
+        closePinModal();
+        CL_UTILS.showToast('Senha do Admin alterada com sucesso!', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Erro ao alterar senha.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Salvar senha';
+      }
+    });
+
+    const NF_SELECTED = new Set();
+
+    function getNfSelectedRecords() {
+      return STATE.records.filter(r => NF_SELECTED.has(String(r.id)))
+        .sort((a, b) => new Date(a.paidAt || a.date) - new Date(b.paidAt || b.date));
+    }
+
+    function updateNfOutput() {
+      const sel = getNfSelectedRecords();
+      const outEl = document.getElementById('nf-output');
+      const cntEl = document.getElementById('nf-sel-count');
+      if (!outEl || !cntEl) return;
+      cntEl.textContent = sel.length;
+      outEl.value = sel.length ? CL_UTILS.buildInvoiceText(sel, false) : '';
+    }
+
+    function renderNfList() {
+      const listEl = document.getElementById('nf-list');
+      const searchEl = document.getElementById('nf-search');
+      if (!listEl || !searchEl) return;
+      const q = searchEl.value.trim().toUpperCase();
+      const sorted = STATE.records.slice()
+        .sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))
+        .filter(r => !q || r.plate.includes(q) || (r.obs || '').toUpperCase().includes(q));
+      if (!sorted.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Nenhum serviço encontrado.</div>';
+        updateNfOutput();
+        return;
+      }
+      listEl.innerHTML = sorted.slice(0, 120).map(r => {
+        const checked = NF_SELECTED.has(String(r.id));
+        return `
+          <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 ${checked ? 'bg-emerald-50/70' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" data-nf-id="${CL_UTILS.escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="nf-chk w-4 h-4 accent-emerald-600 shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-plate font-bold text-xs px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+                  ${CL_UTILS.getServiceBadgeHtml(r.servico)}
+                  ${CL_UTILS.getStatusBadgeHtml(r.status)}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}</p>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-slate-900 shrink-0">${CL_UTILS.formatBRL(r.valor)}</span>
+          </label>`;
+      }).join('');
+      listEl.querySelectorAll('.nf-chk').forEach(chk => {
+        chk.onchange = () => {
+          if (chk.checked) NF_SELECTED.add(String(chk.dataset.nfId));
+          else NF_SELECTED.delete(String(chk.dataset.nfId));
+          renderNfList();
+        };
+      });
+      updateNfOutput();
+    }
+
+    document.getElementById('nf-search').addEventListener('input', renderNfList);
+    document.getElementById('nf-clear-sel').onclick = () => { NF_SELECTED.clear(); renderNfList(); };
+    document.getElementById('nf-copy-full').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, false));
+      CL_UTILS.showToast('Descrição copiada!', 'success');
+    };
+    document.getElementById('nf-copy-line').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, true));
+      CL_UTILS.showToast('Resumo em 1 linha copiado!', 'success');
+    };
+
+    const _origRenderAll = renderAll;
+    renderAll = function() {
+      _origRenderAll();
+      renderNfList();
+    };
+
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
       syncData(false);
