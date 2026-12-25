@@ -251,7 +251,7 @@
                 <th class="px-4 py-3">Placa</th>
                 <th class="px-4 py-3">Serviço</th>
                 <th class="px-4 py-3">Data</th>
-                <th class="px-4 py-3">Lançado por</th>
+                <th class="px-4 py-3">Chefe Resp.</th>
                 <th class="px-4 py-3">Pago por</th>
                 <th class="px-4 py-3">Lubrificador</th>
                 <th class="px-4 py-3">Valor</th>
@@ -301,12 +301,12 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 max-w-2xl">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-slate-900">Código Apps Script v6</h2>
+            <h2 class="text-base font-bold text-slate-900">Segurança v7 (Apps Script)</h2>
             <button id="btn-copy-gs" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
               Copiar código
             </button>
           </div>
-          <p class="text-xs text-slate-500">Você também encontra este código no arquivo <code>apps_script_v6.gs</code> dentro da pasta do aplicativo. Ao atualizar, implante como <strong>Nova versão</strong>.</p>
+          <p class="text-xs text-slate-500">Você também encontra este código no arquivo <code>apps_script_v7.gs</code> dentro da pasta do aplicativo. Ao atualizar, implante como <strong>Nova versão</strong>.</p>
         </div>
       </section>
     </main>
@@ -352,8 +352,8 @@
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Lançado por</label>
-            <input id="edit-resp" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Chefe responsável</label>
+            <select id="edit-resp" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium"><option value="">— Nenhum —</option></select>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Pago por</label>
@@ -422,23 +422,27 @@
       if (fn) await fn();
     };
 
-    function getAdmin() {
-      return STATE.cadastros.find(c => c.tipo === 'SUPER') || { id: 'admin', tipo: 'SUPER', nome: 'Admin', pin: '9999' };
-    }
-
-    function tryLogin() {
+    async function tryLogin() {
       const pin = document.getElementById('login-pin-input').value.trim();
-      const admin = getAdmin();
       const err = document.getElementById('login-error');
-      if (String(admin.pin) !== pin) {
-        err.textContent = 'PIN incorreto.';
-        err.classList.remove('hidden');
-        return;
-      }
+      const btn = document.getElementById('login-submit-btn');
+      if (!pin) { err.textContent = 'Digite o PIN.'; err.classList.remove('hidden'); return; }
       err.classList.add('hidden');
-      STATE.user = admin;
-      CL_CONFIG.saveSession(admin);
-      enterApp();
+      btn.disabled = true; btn.textContent = 'Verificando...';
+      try {
+        const res = await CL_API.login(STATE.cfg.url, 'admin', pin);
+        if (!res.user || res.user.tipo !== 'SUPER') {
+          throw new Error('Acesso restrito ao Admin.');
+        }
+        STATE.user = res.user;
+        enterApp();
+        await syncData(false);
+      } catch (e) {
+        err.textContent = e.message || 'PIN incorreto.';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar como Admin';
+      }
     }
     document.getElementById('login-submit-btn').onclick = tryLogin;
     document.getElementById('login-pin-input').addEventListener('keydown', e => {
@@ -447,7 +451,7 @@
 
     document.getElementById('btn-logout').onclick = () => {
       STATE.user = null;
-      CL_CONFIG.saveSession(null);
+      CL_API.logout(STATE.cfg.url);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-pin-input').value = '';
@@ -551,7 +555,7 @@
               <p class="text-sm font-bold text-slate-900 truncate">${CL_UTILS.escapeHtml(c.nome)}</p>
               ${isPrice
                 ? `<p class="text-xs font-extrabold text-emerald-700">${CL_UTILS.formatBRL(CL_UTILS.parseBRL(c.pin))}</p>`
-                : (tipo !== 'LUBRIFICADOR' ? `<p class="text-[10px] font-plate text-slate-500">PIN: ${CL_UTILS.escapeHtml(c.pin)}</p>` : '<p class="text-[10px] text-slate-400">Sem login</p>')}
+                : (tipo !== 'LUBRIFICADOR' ? `<p class="text-[10px] font-semibold text-emerald-700">PIN protegido</p>` : '<p class="text-[10px] text-slate-400">Sem login</p>')}
             </div>
             <button type="button" data-del-cad="${CL_UTILS.escapeHtml(c.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Remover">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -586,7 +590,14 @@
       document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
       document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
       document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
-      document.getElementById('edit-resp').value = rec.responsavel || '';
+      const respSel = document.getElementById('edit-resp');
+      const chefesList = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
+      respSel.innerHTML = '<option value="">— Sem chefe —</option>' +
+        chefesList.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      if (rec.responsavel && !chefesList.some(c => c.nome === rec.responsavel)) {
+        respSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.responsavel)}">${CL_UTILS.escapeHtml(rec.responsavel)} (atual)</option>`;
+      }
+      respSel.value = rec.responsavel || '';
       document.getElementById('edit-pagopor').value = rec.pagoPor || '';
       document.getElementById('edit-obs').value = rec.obs || '';
 
@@ -651,14 +662,26 @@
         return;
       }
       try {
+        if (!STATE.user || !CL_CONFIG.loadToken()) {
+          loginStatus.textContent = 'Pronto para autenticar';
+          return;
+        }
         const data = await CL_API.fetchAll(STATE.cfg.url);
+        if (data.authRequired) {
+          CL_CONFIG.clearAuth();
+          STATE.user = null;
+          document.getElementById('app-shell').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+          CL_UTILS.showToast('Sessão expirada. Entre novamente.', 'amber');
+          return;
+        }
         STATE.records = data.records;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
-        if (data.apiVersion > 0 && data.apiVersion < 6) {
-          warnEl.textContent = 'Apps Script desatualizado! Implante o código apps_script_v6.gs como "Nova versão".';
+        if (data.apiVersion > 0 && data.apiVersion < 7) {
+          warnEl.textContent = 'Apps Script desatualizado! Implante o código apps_script_v7.gs como "Nova versão".';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
@@ -709,12 +732,12 @@
 
     document.getElementById('btn-copy-gs').onclick = async () => {
       try {
-        const res = await fetch('./apps_script_v6.gs');
+        const res = await fetch('./apps_script_v7.gs');
         const txt = await res.text();
         await CL_UTILS.copyText(txt);
-        CL_UTILS.showToast('Código Apps Script v6 copiado!', 'success');
+        CL_UTILS.showToast('Segurança v7 (Apps Script) copiado!', 'success');
       } catch (e) {
-        CL_UTILS.showToast('Abra o arquivo apps_script_v6.gs na pasta do app.', 'amber');
+        CL_UTILS.showToast('Abra o arquivo apps_script_v7.gs na pasta do app.', 'amber');
       }
     };
 
@@ -781,7 +804,9 @@
         if (t >= todayStart) { hj += v; hjq++; }
         if (t >= monthStart) {
           ms += v; msq++;
-          const ch = r.responsavel || 'Sem responsável';
+          const caixaNames = STATE.cadastros.filter(c => c.tipo === 'CAIXA').map(c => c.nome.toUpperCase());
+          const rawResp = (r.responsavel || '').trim();
+          const ch = (!rawResp || caixaNames.includes(rawResp.toUpperCase())) ? 'Sem chefe definido' : rawResp;
           chefeM[ch] = (chefeM[ch] || 0) + v;
           if ((r.servico === 'LUBRIFICACAO' || r.servico === 'AMBOS') && r.lubrificador) {
             lubCount[r.lubrificador] = (lubCount[r.lubrificador] || 0) + 1;
@@ -864,8 +889,8 @@
     document.getElementById('hist-search').addEventListener('input', renderAll);
     document.getElementById('hist-filter-svc').addEventListener('change', renderAll);
 
-    const saved = CL_CONFIG.loadSession(STATE.cadastros);
-    if (saved && saved.tipo === 'SUPER') {
+    const saved = CL_CONFIG.loadSession();
+    if (saved && saved.tipo === 'SUPER' && CL_CONFIG.loadToken()) {
       STATE.user = saved;
       enterApp();
     }

@@ -1,6 +1,6 @@
 window.CL_API = {
-  CACHE_RECORDS_KEY: 'controle_lavacoes_records_cache_v6',
-  OUTBOX_KEY: 'controle_lavacoes_outbox_v6',
+  CACHE_RECORDS_KEY: 'controle_lavacoes_records_cache_v7',
+  OUTBOX_KEY: 'controle_lavacoes_outbox_v7',
   _flushing: false,
 
   hasUrl(cfg) {
@@ -12,15 +12,11 @@ window.CL_API = {
       const raw = localStorage.getItem(this.CACHE_RECORDS_KEY);
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
-    } catch (e) {
-      return [];
-    }
+    } catch (e) { return []; }
   },
 
   saveCachedRecords(records) {
-    try {
-      localStorage.setItem(this.CACHE_RECORDS_KEY, JSON.stringify(records || []));
-    } catch (e) {}
+    try { localStorage.setItem(this.CACHE_RECORDS_KEY, JSON.stringify(records || [])); } catch (e) {}
   },
 
   loadOutbox() {
@@ -28,15 +24,11 @@ window.CL_API = {
       const raw = localStorage.getItem(this.OUTBOX_KEY);
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
-    } catch (e) {
-      return [];
-    }
+    } catch (e) { return []; }
   },
 
   saveOutbox(list) {
-    try {
-      localStorage.setItem(this.OUTBOX_KEY, JSON.stringify(list || []));
-    } catch (e) {}
+    try { localStorage.setItem(this.OUTBOX_KEY, JSON.stringify(list || [])); } catch (e) {}
   },
 
   getPendingCount() {
@@ -45,9 +37,11 @@ window.CL_API = {
 
   enqueue(payload) {
     const outbox = this.loadOutbox();
-    outbox.push({ qid: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload, createdAt: new Date().toISOString() });
+    const copy = Object.assign({}, payload);
+    delete copy.token; // token atual é anexado na hora de sincronizar
+    outbox.push({ qid: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), payload: copy, createdAt: new Date().toISOString() });
     this.saveOutbox(outbox);
-    this.applySingleToCache(payload);
+    this.applySingleToCache(copy);
     return outbox.length;
   },
 
@@ -73,18 +67,10 @@ window.CL_API = {
       }
     } else if (a === 'status') {
       const r = records.find(x => String(x.id) === String(payload.id));
-      if (r) {
-        r.status = CL_UTILS.normalizeStatus(payload.status);
-        r.pendingSync = true;
-      }
+      if (r) { r.status = CL_UTILS.normalizeStatus(payload.status); r.pendingSync = true; }
     } else if (a === 'pay') {
       const r = records.find(x => String(x.id) === String(payload.id));
-      if (r) {
-        r.status = 'PAGO';
-        r.paidAt = payload.paidAt || new Date().toISOString();
-        r.pagoPor = String(payload.pagoPor || '').trim();
-        r.pendingSync = true;
-      }
+      if (r) { r.status = 'PAGO'; r.paidAt = payload.paidAt || new Date().toISOString(); r.pagoPor = String(payload.pagoPor || '').trim(); r.pendingSync = true; }
     } else if (a === 'edit') {
       const r = records.find(x => String(x.id) === String(payload.id));
       if (r) {
@@ -170,13 +156,43 @@ window.CL_API = {
     if (!data || !data.ok) {
       const apiErr = new Error((data && data.error) || 'Erro ao gravar na planilha');
       apiErr.isServerRejection = true;
+      apiErr.authRequired = Boolean(data && data.authRequired);
       throw apiErr;
     }
     return data;
   },
 
+  async fetchPublicUsers(url) {
+    const sep = url.includes('?') ? '&' : '?';
+    const res = await fetch(`${url}${sep}t=${Date.now()}`, { method: 'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error('Resposta inválida');
+    if (Array.isArray(data.users)) return { apiVersion: Number(data.apiVersion) || 0, users: data.users };
+    if (Array.isArray(data.cadastros)) {
+      return { apiVersion: Number(data.apiVersion) || 0, users: data.cadastros.filter(c => c.tipo === 'CHEFE' || c.tipo === 'CAIXA').map(c => ({ id: c.id, tipo: c.tipo, nome: c.nome })) };
+    }
+    return { apiVersion: Number(data.apiVersion) || 0, users: [] };
+  },
+
+  async login(url, userId, pin) {
+    const data = await this._sendRaw(url, { action: 'login', userId, pin });
+    CL_CONFIG.saveToken(data.token);
+    CL_CONFIG.saveSession(data.user);
+    return data;
+  },
+
+  async logout(url) {
+    const token = CL_CONFIG.loadToken();
+    CL_CONFIG.clearAuth();
+    if (token && url) {
+      try { await this._sendRaw(url, { action: 'logout', token }); } catch (e) {}
+    }
+  },
+
   async flushOutbox(url) {
-    if (this._flushing || !navigator.onLine) return { synced: 0, remaining: this.getPendingCount() };
+    const token = CL_CONFIG.loadToken();
+    if (this._flushing || !navigator.onLine || !token) return { synced: 0, remaining: this.getPendingCount() };
     const outbox = this.loadOutbox();
     if (!outbox.length) return { synced: 0, remaining: 0 };
 
@@ -187,13 +203,14 @@ window.CL_API = {
       for (let i = 0; i < outbox.length; i++) {
         const item = outbox[i];
         try {
-          await this._sendRaw(url, item.payload);
+          await this._sendRaw(url, Object.assign({ token }, item.payload));
           synced++;
         } catch (err) {
-          if (err.isServerRejection) {
-            // Rejeição de regra (ex.: placa duplicada ou registro já excluído) — descarta para não travar a fila
-            continue;
+          if (err.authRequired) {
+            remaining.push(...outbox.slice(i));
+            break;
           }
+          if (err.isServerRejection) continue;
           remaining.push(...outbox.slice(i));
           break;
         }
@@ -206,24 +223,26 @@ window.CL_API = {
   },
 
   async fetchAll(url) {
+    const token = CL_CONFIG.loadToken();
+    if (!token) {
+      return { apiVersion: 7, records: [], cadastros: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: 0 };
+    }
     if (!navigator.onLine) {
-      return {
-        apiVersion: 6,
-        records: this.applyOutboxOnTop(this.loadCachedRecords()),
-        cadastros: null,
-        offline: true,
-        pendingCount: this.getPendingCount(),
-        syncedCount: 0
-      };
+      return { apiVersion: 7, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0 };
     }
 
     try {
       const flushRes = await this.flushOutbox(url);
       const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}t=${Date.now()}`, { method: 'GET' });
+      const res = await fetch(`${url}${sep}token=${encodeURIComponent(token)}&t=${Date.now()}`, { method: 'GET' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
-      if (!data || !data.ok) throw new Error('Resposta inválida da planilha');
+      if (!data || !data.ok) {
+        if (data && (data.authRequired || data.error === 'SESSION_EXPIRED')) {
+          return { apiVersion: Number(data.apiVersion) || 7, records: [], cadastros: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: 0 };
+        }
+        throw new Error('Resposta inválida da planilha');
+      }
 
       const records = Array.isArray(data.records) ? data.records.map(r => {
         const st = CL_UTILS.normalizeStatus(r.status);
@@ -245,38 +264,30 @@ window.CL_API = {
 
       this.saveCachedRecords(records);
 
-      const cadastros = Array.isArray(data.cadastros) && data.cadastros.length > 0 ? data.cadastros : null;
-      if (cadastros && !cadastros.some(c => c.tipo === 'SUPER')) {
-        cadastros.unshift({ id: 'admin', tipo: 'SUPER', nome: 'Admin', pin: '9999' });
-      }
-
+      const cadastros = Array.isArray(data.cadastros) ? data.cadastros : null;
       return {
         apiVersion: Number(data.apiVersion) || 0,
         records: this.applyOutboxOnTop(records),
         cadastros,
         offline: false,
+        authRequired: false,
         pendingCount: this.getPendingCount(),
         syncedCount: flushRes.synced
       };
     } catch (err) {
-      return {
-        apiVersion: 6,
-        records: this.applyOutboxOnTop(this.loadCachedRecords()),
-        cadastros: null,
-        offline: true,
-        pendingCount: this.getPendingCount(),
-        syncedCount: 0
-      };
+      return { apiVersion: 7, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0 };
     }
   },
 
   async post(url, payload) {
+    const token = CL_CONFIG.loadToken();
+    const withToken = Object.assign({ token }, payload);
     if (!navigator.onLine) {
       const pendingCount = this.enqueue(payload);
       return { ok: true, queued: true, pendingCount };
     }
     try {
-      const data = await this._sendRaw(url, payload);
+      const data = await this._sendRaw(url, withToken);
       return Object.assign({ queued: false }, data);
     } catch (err) {
       if (!err.isServerRejection && this.isNetworkError(err)) {
@@ -287,29 +298,12 @@ window.CL_API = {
     }
   },
 
-  addRecord(url, rec) {
-    return this.post(url, Object.assign({ action: 'add' }, rec));
-  },
-
-  updateStatus(url, id, status) {
-    return this.post(url, { action: 'status', id, status });
-  },
-
-  confirmPayment(url, id, pagoPor) {
-    return this.post(url, { action: 'pay', id, paidAt: new Date().toISOString(), pagoPor: String(pagoPor || '') });
-  },
-
-  editRecord(url, rec) {
-    return this.post(url, Object.assign({ action: 'edit' }, rec));
-  },
-
-  deleteRecord(url, id) {
-    return this.post(url, { action: 'delete', id });
-  },
-
-  saveCadastros(url, cadastros) {
-    return this.post(url, { action: 'cad_save', cadastros });
-  },
+  addRecord(url, rec) { return this.post(url, Object.assign({ action: 'add' }, rec)); },
+  updateStatus(url, id, status) { return this.post(url, { action: 'status', id, status }); },
+  confirmPayment(url, id, pagoPor) { return this.post(url, { action: 'pay', id, paidAt: new Date().toISOString(), pagoPor: String(pagoPor || '') }); },
+  editRecord(url, rec) { return this.post(url, Object.assign({ action: 'edit' }, rec)); },
+  deleteRecord(url, id) { return this.post(url, { action: 'delete', id }); },
+  saveCadastros(url, cadastros) { return this.post(url, { action: 'cad_save', cadastros }); },
 
   updateOfflineBanner(el, isOffline, pendingCount) {
     if (!el) return;

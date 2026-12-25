@@ -148,6 +148,14 @@
 
           <form id="new-form" class="space-y-4">
             <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Chefe responsável do turno</label>
+              <select id="new-chefe" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-sm font-semibold focus:border-sky-600 focus:outline-none">
+                <option value="">Selecione o chefe do turno...</option>
+              </select>
+              <p class="text-[11px] text-slate-400 mt-1">O faturamento deste serviço será atribuído a este chefe.</p>
+            </div>
+
+            <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">Placa do veículo</label>
               <input id="new-plate" type="text" maxlength="8" required placeholder="ABC1D23 ou ABC1234"
                 class="w-full uppercase font-plate text-2xl font-bold text-center px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-sky-600 focus:outline-none">
@@ -233,7 +241,7 @@
                 <th class="px-4 py-3">Placa</th>
                 <th class="px-4 py-3">Serviço</th>
                 <th class="px-4 py-3">Data Pagamento</th>
-                <th class="px-4 py-3">Lançado por</th>
+                <th class="px-4 py-3">Chefe Resp.</th>
                 <th class="px-4 py-3">Pago por</th>
                 <th class="px-4 py-3">Lubrificador</th>
                 <th class="px-4 py-3">Vale Banho</th>
@@ -324,18 +332,25 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function tryLogin() {
+    async function tryLogin() {
       const err = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit-btn');
       const pin = document.getElementById('login-pin-input').value.trim();
       if (!STATE.selectedLoginUser) return;
-      if (String(STATE.selectedLoginUser.pin) !== pin) {
-        err.textContent = 'PIN incorreto. Tente novamente.';
+      if (!pin) { err.textContent = 'Digite seu PIN.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      btn.disabled = true; btn.textContent = 'Verificando...';
+      try {
+        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin);
+        STATE.user = res.user;
+        enterApp();
+        await syncData(false);
+      } catch (e) {
+        err.textContent = e.message || 'PIN incorreto. Tente novamente.';
         err.classList.remove('hidden');
-        return;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar no Caixa';
       }
-      STATE.user = STATE.selectedLoginUser;
-      CL_CONFIG.saveSession(STATE.user);
-      enterApp();
     }
     document.getElementById('login-submit-btn').onclick = tryLogin;
     document.getElementById('login-pin-input').addEventListener('keydown', e => {
@@ -345,7 +360,7 @@
     document.getElementById('btn-logout').onclick = () => {
       STATE.user = null;
       STATE.selectedLoginUser = null;
-      CL_CONFIG.saveSession(null);
+      CL_API.logout(STATE.cfg.url);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-pin-box').classList.add('hidden');
@@ -357,6 +372,7 @@
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('header-user-name').textContent = STATE.user.nome;
       document.getElementById('validity-label').textContent = STATE.cfg.validityDays;
+      populateChefes();
       populateLubrificadores();
       renderPricePresets();
       renderAll();
@@ -471,6 +487,25 @@
       checkDuplicatePlateInForm();
     });
 
+    const CAIXA_CHEFE_KEY = 'controle_lavacoes_caixa_chefe_v6';
+
+    function populateChefes() {
+      const sel = document.getElementById('new-chefe');
+      if (!sel) return;
+      const chefes = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
+      let savedChefe = '';
+      try { savedChefe = localStorage.getItem(CAIXA_CHEFE_KEY) || ''; } catch (e) {}
+      const current = sel.value || savedChefe;
+      sel.innerHTML = '<option value="">Selecione o chefe do turno...</option>' +
+        chefes.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      if (current && chefes.some(c => c.nome === current)) {
+        sel.value = current;
+      }
+      sel.onchange = () => {
+        try { localStorage.setItem(CAIXA_CHEFE_KEY, sel.value); } catch (e) {}
+      };
+    }
+
     function populateLubrificadores() {
       const sel = document.getElementById('new-lubrificador');
       const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
@@ -489,21 +524,38 @@
       }
       try {
         loginStatus.textContent = 'Sincronizando...';
+        if (!STATE.user || !CL_CONFIG.loadToken()) {
+          const pub = await CL_API.fetchPublicUsers(STATE.cfg.url);
+          STATE.cadastros = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
+          CL_CONFIG.saveCadastros(STATE.cadastros);
+          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado (segurança v7)' : 'Atualize o Apps Script para v7';
+          renderLogin();
+          return;
+        }
         const data = await CL_API.fetchAll(STATE.cfg.url);
+        if (data.authRequired) {
+          CL_CONFIG.clearAuth();
+          STATE.user = null;
+          document.getElementById('app-shell').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+          CL_UTILS.showToast('Sessão expirada. Entre novamente.', 'amber');
+          return;
+        }
         STATE.records = data.records;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
-        if (data.apiVersion > 0 && data.apiVersion < 6) {
-          warnEl.textContent = 'Atenção: o Apps Script da planilha está desatualizado. Peça ao Admin para publicar a Nova versão (v6).';
+        if (data.apiVersion > 0 && data.apiVersion < 7) {
+          warnEl.textContent = 'Atenção: o Apps Script está desatualizado. Peça ao Admin para publicar a Nova versão (v7).';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
         }
         loginStatus.textContent = 'Conectado à planilha';
         if (STATE.user) {
-          populateLubrificadores();
+          populateChefes();
+      populateLubrificadores();
           renderPricePresets();
           checkDuplicatePlateInForm();
           renderAll();
@@ -554,6 +606,14 @@
         CL_UTILS.showToast('Informe o valor do serviço.', 'error');
         return;
       }
+      const chefeSel = document.getElementById('new-chefe');
+      const hasChefes = STATE.cadastros.some(c => c.tipo === 'CHEFE');
+      const chefeResp = chefeSel ? chefeSel.value : '';
+      if (hasChefes && !chefeResp) {
+        CL_UTILS.showToast('Selecione o chefe responsável do turno.', 'amber');
+        return;
+      }
+      try { if (chefeResp) localStorage.setItem(CAIXA_CHEFE_KEY, chefeResp); } catch (e) {}
       const lubrificador = (STATE.service === 'LUBRIFICACAO' || STATE.service === 'AMBOS')
         ? document.getElementById('new-lubrificador').value : '';
       const btn = document.getElementById('new-submit-btn');
@@ -568,11 +628,13 @@
           valor,
           status: 'AGUARDANDO_LAVAGEM',
           paidAt: '',
-          responsavel: STATE.user.nome,
+          responsavel: chefeResp,
           lubrificador,
           servico: STATE.service
         });
+        const keptChefe = chefeResp;
         document.getElementById('new-form').reset();
+        if (document.getElementById('new-chefe')) document.getElementById('new-chefe').value = keptChefe;
         setService('LAVACAO');
         document.getElementById('new-plate-hint').textContent = '';
         document.getElementById('dup-plate-warning').classList.add('hidden');
@@ -726,8 +788,8 @@
       if (e.key === 'Enter') checkVale();
     });
 
-    const saved = CL_CONFIG.loadSession(STATE.cadastros);
-    if (saved && saved.tipo === 'CAIXA') {
+    const saved = CL_CONFIG.loadSession();
+    if (saved && saved.tipo === 'CAIXA' && CL_CONFIG.loadToken()) {
       STATE.user = saved;
       enterApp();
     } else {

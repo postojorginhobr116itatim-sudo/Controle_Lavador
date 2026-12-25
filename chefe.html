@@ -303,7 +303,7 @@
                 <th class="px-4 py-3">Placa</th>
                 <th class="px-4 py-3">Serviço</th>
                 <th class="px-4 py-3">Data Pgto</th>
-                <th class="px-4 py-3">Lançado por</th>
+                <th class="px-4 py-3">Chefe Resp.</th>
                 <th class="px-4 py-3">Pago por</th>
                 <th class="px-4 py-3">Lubrificador</th>
                 <th class="px-4 py-3">Valor</th>
@@ -415,18 +415,25 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function tryLogin() {
+    async function tryLogin() {
       const err = document.getElementById('login-error');
+      const btn = document.getElementById('login-submit-btn');
       const pin = document.getElementById('login-pin-input').value.trim();
       if (!STATE.selectedLoginUser) return;
-      if (String(STATE.selectedLoginUser.pin) !== pin) {
-        err.textContent = 'PIN incorreto. Tente novamente.';
+      if (!pin) { err.textContent = 'Digite seu PIN.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      btn.disabled = true; btn.textContent = 'Verificando...';
+      try {
+        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin);
+        STATE.user = res.user;
+        enterApp();
+        await syncData(false);
+      } catch (e) {
+        err.textContent = e.message || 'PIN incorreto. Tente novamente.';
         err.classList.remove('hidden');
-        return;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar no turno';
       }
-      STATE.user = STATE.selectedLoginUser;
-      CL_CONFIG.saveSession(STATE.user);
-      enterApp();
     }
     document.getElementById('login-submit-btn').onclick = tryLogin;
     document.getElementById('login-pin-input').addEventListener('keydown', e => {
@@ -436,7 +443,7 @@
     document.getElementById('btn-logout').onclick = () => {
       STATE.user = null;
       STATE.selectedLoginUser = null;
-      CL_CONFIG.saveSession(null);
+      CL_API.logout(STATE.cfg.url);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('login-pin-box').classList.add('hidden');
@@ -586,14 +593,30 @@
       }
       try {
         loginStatus.textContent = 'Sincronizando...';
+        if (!STATE.user || !CL_CONFIG.loadToken()) {
+          const pub = await CL_API.fetchPublicUsers(STATE.cfg.url);
+          STATE.cadastros = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
+          CL_CONFIG.saveCadastros(STATE.cadastros);
+          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado (segurança v7)' : 'Atualize o Apps Script para v7';
+          renderLogin();
+          return;
+        }
         const data = await CL_API.fetchAll(STATE.cfg.url);
+        if (data.authRequired) {
+          CL_CONFIG.clearAuth();
+          STATE.user = null;
+          document.getElementById('app-shell').classList.add('hidden');
+          document.getElementById('login-screen').classList.remove('hidden');
+          CL_UTILS.showToast('Sessão expirada. Entre novamente.', 'amber');
+          return;
+        }
         STATE.records = data.records;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
-        if (data.apiVersion > 0 && data.apiVersion < 6) {
-          warnEl.textContent = 'Atenção: atualize o Google Apps Script para a versão v6 (arquivo apps_script_v6.gs) e implante como Nova versão.';
+        if (data.apiVersion > 0 && data.apiVersion < 7) {
+          warnEl.textContent = 'Atenção: atualize o Google Apps Script para a versão v7 (apps_script_v7.gs) e implante como Nova versão.';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
@@ -761,7 +784,9 @@
         if (t >= todayStart) { hoje += v; hojeQ++; }
         if (t >= monthStart) {
           mes += v; mesQ++;
-          const ch = r.responsavel || 'Sem responsável';
+          const caixaNames = STATE.cadastros.filter(c => c.tipo === 'CAIXA').map(c => c.nome.toUpperCase());
+          const rawResp = (r.responsavel || '').trim();
+          const ch = (!rawResp || caixaNames.includes(rawResp.toUpperCase())) ? 'Sem chefe definido' : rawResp;
           chefeMonth[ch] = (chefeMonth[ch] || 0) + v;
           if ((r.servico === 'LUBRIFICACAO' || r.servico === 'AMBOS') && r.lubrificador) {
             lubCount[r.lubrificador] = (lubCount[r.lubrificador] || 0) + 1;
@@ -924,8 +949,8 @@
       if (e.key === 'Enter') checkVale();
     });
 
-    const saved = CL_CONFIG.loadSession(STATE.cadastros);
-    if (saved && saved.tipo === 'CHEFE') {
+    const saved = CL_CONFIG.loadSession();
+    if (saved && saved.tipo === 'CHEFE' && CL_CONFIG.loadToken()) {
       STATE.user = saved;
       enterApp();
     } else {

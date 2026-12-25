@@ -1,4 +1,4 @@
-const CACHE_NAME = 'controle-lavacoes-v6';
+const CACHE_NAME = 'controle-lavacoes-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,6 @@ const ASSETS = [
   './js/config.js',
   './js/utils.js',
   './js/api.js',
-  './apps_script_v6.gs',
   './manifest.json',
   './icons/icon.svg'
 ];
