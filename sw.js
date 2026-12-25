@@ -1,4 +1,4 @@
-const CACHE_NAME = 'controle-lavacoes-v10';
+const CACHE_NAME = 'controle-lavacoes-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,10 @@ const ASSETS = [
   './js/utils.js',
   './js/api.js',
   './manifest.json',
-  './icons/icon.svg'
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/mascot.png'
 ];
 
 self.addEventListener('install', event => {
