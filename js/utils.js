@@ -50,16 +50,83 @@ window.CL_UTILS = {
     return /^[A-Z]{3}\d{4}$/.test(c) ? c.slice(0, 3) + '-' + c.slice(3) : c;
   },
 
+  matchesSearch(rec, rawQuery) {
+    const q = String(rawQuery || '').trim().toUpperCase();
+    if (!q) return true;
+    const qPlate = this.normalizePlate(q);
+    if (qPlate && String(rec.plate || '').includes(qPlate)) return true;
+    return (rec.responsavel || '').toUpperCase().includes(q)
+      || (rec.pagoPor || '').toUpperCase().includes(q)
+      || (rec.lubrificador || '').toUpperCase().includes(q)
+      || (rec.obs || '').toUpperCase().includes(q);
+  },
+
+  toLocalDateInputValue(date) {
+    const d = date instanceof Date ? date : new Date(date);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  },
+
+  matchesDateRange(iso, fromYmd, toYmd) {
+    if (!fromYmd && !toYmd) return true;
+    if (!iso) return false;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return false;
+    const ts = d.getTime();
+    if (fromYmd) {
+      const [y, m, day] = fromYmd.split('-').map(Number);
+      const start = new Date(y, m - 1, day, 0, 0, 0, 0).getTime();
+      if (ts < start) return false;
+    }
+    if (toYmd) {
+      const [y, m, day] = toYmd.split('-').map(Number);
+      const end = new Date(y, m - 1, day, 23, 59, 59, 999).getTime();
+      if (ts > end) return false;
+    }
+    return true;
+  },
+
   detectPlateType(c) {
     if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(c)) return 'Mercosul';
     if (/^[A-Z]{3}\d{4}$/.test(c)) return 'Antigo';
     return '';
   },
 
+  /**
+   * Aceita tanto formato brasileiro ("1.250,50", "150,50") quanto teclado decimal com ponto ("150.50", "150.5").
+   */
   parseBRL(str) {
-    const clean = String(str || '').replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
+    let clean = String(str || '').replace(/[^\d.,]/g, '');
+    if (!clean) return 0;
+
+    const hasComma = clean.includes(',');
+    const hasDot = clean.includes('.');
+
+    if (hasComma && hasDot) {
+      // Último separador encontrado é o decimal (ex: "1.250,50" -> ',', "1,250.50" -> '.')
+      if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
+        clean = clean.replace(/\./g, '').replace(',', '.');
+      } else {
+        clean = clean.replace(/,/g, '');
+      }
+    } else if (hasComma) {
+      const parts = clean.split(',');
+      clean = parts.length > 2
+        ? parts.slice(0, -1).join('') + '.' + parts[parts.length - 1]
+        : clean.replace(',', '.');
+    } else if (hasDot) {
+      const parts = clean.split('.');
+      // Um único ponto com 1 ou 2 dígitos após ele (ex: "150.5" ou "150.50") -> decimal
+      if (parts.length === 2 && parts[1].length >= 1 && parts[1].length <= 2) {
+        clean = parts[0] + '.' + parts[1];
+      } else {
+        // Ex: "1.500" ou "1.500.000" -> separador de milhar
+        clean = clean.replace(/\./g, '');
+      }
+    }
+
     const n = parseFloat(clean);
-    return isNaN(n) || n < 0 ? 0 : n;
+    return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100;
   },
 
   formatBRL(val) {
@@ -123,16 +190,53 @@ window.CL_UTILS = {
     return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lavação</span>';
   },
 
+  /**
+   * Remove tags internas de auditoria ("Turno: A -> B", "Edit: Fulano") para uso em NF e edição limpa.
+   */
+  stripAuditTags(obs) {
+    return String(obs || '')
+      .split('|')
+      .map(p => p.trim())
+      .filter(p => p && !/^Turno:\s*/i.test(p) && !/^Edit:\s*/i.test(p))
+      .join(' | ')
+      .trim();
+  },
+
+  /**
+   * Extrai apenas as tags internas de auditoria para preservá-las ao editar.
+   */
+  extractAuditTags(obs) {
+    return String(obs || '')
+      .split('|')
+      .map(p => p.trim())
+      .filter(p => /^Turno:\s*/i.test(p) || /^Edit:\s*/i.test(p));
+  },
+
   parseServiceBreakdown(rec) {
     const obs = String(rec.obs || '');
     const lavM = obs.match(/Lav:\s*R\$\s*([\d.,]+)/i);
     const lubM = obs.match(/Lub:\s*R\$\s*([\d.,]+)/i);
     const vLav = lavM ? this.parseBRL(lavM[1]) : 0;
     const vLub = lubM ? this.parseBRL(lubM[1]) : 0;
-    const cleanObs = obs
+    const withoutBreakdown = obs
       .replace(/Lav:\s*R\$\s*[\d.,]+\s*\|\s*Lub:\s*R\$\s*[\d.,]+(\s*—\s*)?/i, '')
       .trim();
+    const cleanObs = this.stripAuditTags(withoutBreakdown);
     return { vLav, vLub, cleanObs };
+  },
+
+  buildObsWithBreakdown(service, vLav, vLub, userObs, auditTags = []) {
+    const cleanUser = this.stripAuditTags(
+      String(userObs || '').replace(/Lav:\s*R\$\s*[\d.,]+\s*\|\s*Lub:\s*R\$\s*[\d.,]+(\s*—\s*)?/i, '').trim()
+    );
+    let main = cleanUser;
+    if (String(service || '').toUpperCase() === 'AMBOS' && (vLav > 0 || vLub > 0)) {
+      const breakdown = `Lav: ${this.formatBRL(vLav)} | Lub: ${this.formatBRL(vLub)}`;
+      main = cleanUser ? `${breakdown} — ${cleanUser}` : breakdown;
+    }
+    const tags = Array.isArray(auditTags) ? auditTags.filter(Boolean) : [];
+    if (!tags.length) return main;
+    return main ? `${main} | ${tags.join(' | ')}` : tags.join(' | ');
   },
 
   buildInvoiceText(recs, oneLine = false) {
@@ -152,7 +256,9 @@ window.CL_UTILS = {
       const { vLav, vLub, cleanObs } = this.parseServiceBreakdown(r);
 
       if (svc === 'AMBOS') {
-        if (vLav > 0 || vLub > 0) {
+        // Só usa breakdown detalhado se bater com o valor total (evita divergência em dados legados)
+        const breakdownMatches = (vLav > 0 || vLub > 0) && Math.abs((vLav + vLub) - val) < 0.02;
+        if (breakdownMatches) {
           lines.push(`- Lavação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLav)}`);
           lines.push(`- Lubrificação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLub)}`);
           oneLineParts.push(`Lavação ${this.formatBRL(vLav)} + Lubrificação ${this.formatBRL(vLub)} (placa ${plate})`);
@@ -179,12 +285,53 @@ window.CL_UTILS = {
   },
 
   getPriceSuggestions(cadastros, tipo) {
-    const list = (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
+    return (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
       id: c.id,
       nome: c.nome,
       valor: this.parseBRL(c.pin)
     })).filter(p => p.valor > 0);
-    return list;
+  },
+
+  parseYouTubeEmbed(rawUrl) {
+    const str = String(rawUrl || '').trim();
+    if (!str) return null;
+    try {
+      const u = new URL(str.startsWith('http') ? str : ('https://' + str));
+      const host = u.hostname.replace(/^www\./, '').toLowerCase();
+      let id = '';
+      let isShorts = false;
+      if (host === 'youtu.be') {
+        id = u.pathname.replace(/^\//, '').split('/')[0];
+      } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+        if (u.pathname === '/watch') {
+          id = u.searchParams.get('v') || '';
+        } else if (u.pathname.startsWith('/shorts/')) {
+          id = u.pathname.split('/')[2] || '';
+          isShorts = true;
+        } else if (u.pathname.startsWith('/embed/')) {
+          id = u.pathname.split('/')[2] || '';
+        } else if (u.pathname.startsWith('/live/')) {
+          id = u.pathname.split('/')[2] || '';
+        }
+      }
+      if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
+      return {
+        id,
+        isShorts,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`,
+        watchUrl: isShorts ? `https://youtube.com/shorts/${id}` : `https://youtu.be/${id}`
+      };
+    } catch (e) {
+      return null;
+    }
+  },
+
+  debounce(fn, delayMs = 150) {
+    let timer = null;
+    return function(...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delayMs);
+    };
   },
 
   _toastTimer: null,
@@ -203,7 +350,7 @@ window.CL_UTILS = {
       (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : type === 'amber' ? 'bg-amber-600' : 'bg-slate-900');
     toast.classList.remove('hidden');
     clearTimeout(this._toastTimer);
-    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
   },
 
   downloadFile(content, filename, mime) {
@@ -226,6 +373,7 @@ window.CL_UTILS = {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
+    return Promise.resolve();
   },
 
   registerSW() {

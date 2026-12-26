@@ -8,11 +8,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./css/tailwind.min.css">
+  <script src="./js/lucide.min.js"></script>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="min-h-screen flex flex-col">
@@ -45,6 +42,11 @@
       </div>
 
       <div id="login-sync-status" class="mt-4 text-center text-[11px] text-slate-400"></div>
+      <div class="mt-3 text-center">
+        <button id="btn-login-help" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Como usar o painel Admin?
+        </button>
+      </div>
     </div>
   </div>
 
@@ -63,6 +65,14 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5">
+          <button id="sync-status-pill" type="button" title="Clique para atualizar agora" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-slate-200 text-[11px] font-semibold transition cursor-pointer hover:bg-white/20">
+            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="sync-status-text" class="whitespace-nowrap">Conectando...</span>
+          </button>
+          <button id="btn-help" type="button" title="Como usar (vídeos e ajuda)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span class="hidden sm:inline">Ajuda</span>
+          </button>
           <button id="btn-change-pin" type="button" title="Alterar senha" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
             <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Senha</span>
@@ -241,15 +251,42 @@
 
       <!-- HISTÓRICO & EDIÇÃO -->
       <section id="tab-historico" class="hidden space-y-3 fade-in">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 items-center">
-          <input id="hist-search" type="text" placeholder="Buscar placa, chefe, caixa ou lubrificador..."
-            class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm">
-          <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
-            <option value="">Todos serviços</option>
-            <option value="LAVACAO">Lavação</option>
-            <option value="LUBRIFICACAO">Lubrificação</option>
-            <option value="AMBOS">Lavação + Lub.</option>
-          </select>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
+          <div class="flex flex-wrap gap-2 items-center">
+            <input id="hist-search" type="text" placeholder="Buscar placa (com ou sem hífen), chefe, caixa, lubrificador ou obs..."
+              class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+            <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+              <option value="">Todos serviços</option>
+              <option value="LAVACAO">Lavação</option>
+              <option value="LUBRIFICACAO">Lubrificação</option>
+              <option value="AMBOS">Lavação + Lub.</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+                <span>De:</span>
+                <input id="hist-date-from" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
+              </label>
+              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+                <span>Até:</span>
+                <input id="hist-date-to" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
+              </label>
+              <button id="hist-date-clear" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-600">Limpar</button>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto">
+              <button type="button" data-period="today" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Hoje</button>
+              <button type="button" data-period="7d" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">7 dias</button>
+              <button type="button" data-period="month" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Este mês</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="hist-summary-bar" class="bg-slate-900 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+        <div id="hist-load-all-wrap" class="hidden bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <span id="hist-load-all-text" class="text-sky-900 font-medium"></span>
+          <button id="btn-load-all-hist" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shrink-0">Carregar histórico completo</button>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
@@ -282,10 +319,11 @@
               <input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-slate-900 focus:outline-none">
             </div>
-            <div class="max-w-[180px]">
+            <div class="max-w-[240px]">
               <label class="block text-xs font-bold text-slate-700 mb-1">Prazo do Vale Banho (dias)</label>
               <input id="cfg-days" type="number" min="1" max="365" value="30"
                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold">
+              <p class="text-[11px] text-slate-400 mt-1">Sincronizado com todos os aparelhos (Caixa e Chefe).</p>
             </div>
             <button id="btn-save-cfg" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">
               Salvar e Conectar
@@ -295,7 +333,10 @@
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 max-w-2xl">
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="text-base font-bold text-slate-900">Exportar Backup</h2>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Exportar Backup Completo</h2>
+              <p class="text-xs text-slate-500">Inclui todo o histórico da planilha.</p>
+            </div>
             <div class="flex gap-2">
               <button id="btn-export-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
                 <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Baixar CSV
@@ -307,16 +348,59 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3 max-w-2xl">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-slate-900">Segurança v7 (Apps Script)</h2>
-            <button id="btn-copy-gs" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
-              Copiar código
-            </button>
+        <div id="card-tutorial-videos" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 max-w-2xl">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="play-circle" class="w-4 h-4 text-rose-600"></i> Vídeos de Ajuda (YouTube · Não listado)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Cadastre os links do YouTube (normal, <code>youtu.be</code> ou <code>Shorts</code>) para aparecerem no botão <strong>Ajuda</strong> de cada perfil.</p>
           </div>
-          <p class="text-xs text-slate-500">Você também encontra este código no arquivo <code>apps_script_v7.gs</code> dentro da pasta do aplicativo. Ao atualizar, implante como <strong>Nova versão</strong>.</p>
+          <form id="tut-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Perfil</label>
+              <select id="tut-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                <option value="TUTORIAL_CHEFE">Chefe</option>
+                <option value="TUTORIAL_CAIXA">Caixa</option>
+                <option value="TUTORIAL_ADMIN">Admin</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Título do vídeo</label>
+              <input id="tut-nome" type="text" required placeholder="Ex: 1. Lançar caminhão" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Link do YouTube</label>
+              <input id="tut-url" type="url" required placeholder="https://youtu.be/..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono">
+            </div>
+            <div class="sm:col-span-12 flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                + Adicionar vídeo
+              </button>
+            </div>
+          </form>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            <div>
+              <h3 class="text-[11px] font-bold text-emerald-800 uppercase mb-1.5">Vídeos · Chefe</h3>
+              <div id="list-tut-chefe" class="space-y-1.5"></div>
+            </div>
+            <div>
+              <h3 class="text-[11px] font-bold text-sky-800 uppercase mb-1.5">Vídeos · Caixa</h3>
+              <div id="list-tut-caixa" class="space-y-1.5"></div>
+            </div>
+            <div>
+              <h3 class="text-[11px] font-bold text-slate-700 uppercase mb-1.5">Vídeos · Admin</h3>
+              <div id="list-tut-admin" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2 max-w-2xl">
+          <h2 class="text-base font-bold text-slate-900">Atualização do Apps Script</h2>
+          <p class="text-xs text-slate-500">Por segurança, o arquivo <code>apps_script_v7.gs</code> não fica publicado no site. Abra o arquivo localmente na pasta do projeto, cole no Google Apps Script da planilha e implante como <strong>Nova versão</strong>.</p>
         </div>
       </section>
+
       <!-- ABA: NOTA FISCAL -->
       <section id="tab-nf" class="hidden space-y-4 fade-in">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
@@ -358,6 +442,32 @@
     </main>
   </div>
 
+  <!-- MODAL EDIÇÃO DE CADASTRO / PREÇO -->
+  <div id="cad-edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="cad-edit-title" class="text-base font-bold text-slate-900">Editar Cadastro</h3>
+        <button id="cad-edit-close" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="cad-edit-form" class="space-y-3">
+        <input id="cad-edit-id" type="hidden">
+        <input id="cad-edit-tipo" type="hidden">
+        <div>
+          <label id="cad-edit-nome-label" class="block text-xs font-bold text-slate-600 mb-1">Nome</label>
+          <input id="cad-edit-nome" type="text" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+        </div>
+        <div id="cad-edit-pin-wrap">
+          <label id="cad-edit-pin-label" class="block text-xs font-bold text-slate-600 mb-1">Novo PIN (deixe vazio para manter o atual)</label>
+          <input id="cad-edit-pin" type="text" inputmode="numeric" maxlength="12" class="w-full font-plate px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+        </div>
+        <div class="flex gap-2 justify-end pt-1">
+          <button id="cad-edit-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL EDIÇÃO DE LANÇAMENTO -->
   <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
@@ -372,9 +482,25 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Placa</label>
             <input id="edit-plate" type="text" maxlength="8" required class="w-full uppercase font-plate font-bold px-3 py-2 rounded-xl border border-slate-200 text-sm">
           </div>
-          <div>
+          <div id="edit-valor-single-wrap">
             <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
             <input id="edit-valor" type="text" inputmode="decimal" required class="w-full font-plate font-bold px-3 py-2 rounded-xl border border-slate-200 text-sm">
+          </div>
+        </div>
+        <div id="edit-valor-dual-wrap" class="hidden space-y-2 p-3 rounded-xl bg-violet-50 border border-violet-200">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lavação (R$)</label>
+              <input id="edit-valor-lav" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lubrificação (R$)</label>
+              <input id="edit-valor-lub" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-violet-200 text-xs">
+            <span class="font-semibold text-violet-800">Total somado</span>
+            <span id="edit-valor-total" class="font-extrabold text-violet-950">R$ 0,00</span>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -475,34 +601,128 @@
   <script src="./js/config.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>
+  <script src="./js/shared.js"></script>
   <script>
     const STATE = {
       cfg: CL_CONFIG.loadAppConfig(),
       cadastros: CL_CONFIG.loadCadastros(),
       records: [],
       user: null,
-      confirmAction: null
+      loadAllHistory: false,
+      hasMoreHistory: false,
+      hiddenOlderCount: 0,
+      historyWindowDays: 90
     };
 
     CL_UTILS.registerSW();
 
-    function askConfirm(title, msg, onOk, okColor = 'bg-rose-600 hover:bg-rose-700') {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-msg').textContent = msg;
-      document.getElementById('confirm-ok').className = `px-4 py-2 rounded-xl ${okColor} text-sm font-bold text-white`;
-      STATE.confirmAction = onOk;
-      document.getElementById('confirm-modal').classList.remove('hidden');
+    const askConfirm = CL_UI.initConfirmModal('bg-rose-600 hover:bg-rose-700');
+    CL_UI.initPinModal({ getUrl: () => STATE.cfg.url, successMsg: 'Senha do Admin alterada com sucesso!' });
+    CL_UI.initHelpModal({
+      role: 'ADMIN',
+      getCadastros: () => STATE.cadastros,
+      onManageVideos: () => {
+        if (!STATE.user) return;
+        switchTab('config');
+        const card = document.getElementById('card-tutorial-videos');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    const nfUI = CL_UI.initNotaFiscal({ getRecords: () => STATE.records });
+    const editUI = CL_UI.initEditModal({
+      isAdmin: true,
+      getUrl: () => STATE.cfg.url,
+      getCadastros: () => STATE.cadastros,
+      onSaved: () => syncData(false)
+    });
+
+    // Modal de edição de Cadastro / Preço
+    const cadEditModal = document.getElementById('cad-edit-modal');
+    const closeCadEdit = () => cadEditModal.classList.add('hidden');
+    document.getElementById('cad-edit-close').onclick = closeCadEdit;
+    document.getElementById('cad-edit-cancel').onclick = closeCadEdit;
+    CL_UI.bindModalDismiss('cad-edit-modal', closeCadEdit);
+
+    function openCadEditModal(item) {
+      const isPrice = item.tipo === 'PRECO_LAV' || item.tipo === 'PRECO_LUB';
+      const isTut = item.tipo.startsWith('TUTORIAL_');
+      const isLub = item.tipo === 'LUBRIFICADOR';
+      document.getElementById('cad-edit-id').value = item.id;
+      document.getElementById('cad-edit-tipo').value = item.tipo;
+      document.getElementById('cad-edit-title').textContent = isPrice ? 'Editar Preço' : (isTut ? 'Editar Vídeo Tutorial' : 'Editar Cadastro');
+      document.getElementById('cad-edit-nome-label').textContent = isPrice ? 'Descrição' : (isTut ? 'Título do vídeo' : 'Nome');
+      document.getElementById('cad-edit-nome').value = item.nome;
+
+      const pinWrap = document.getElementById('cad-edit-pin-wrap');
+      const pinLabel = document.getElementById('cad-edit-pin-label');
+      const pinInp = document.getElementById('cad-edit-pin');
+      if (isLub) {
+        pinWrap.classList.add('hidden');
+        pinInp.value = '';
+        pinInp.required = false;
+      } else if (isPrice) {
+        pinWrap.classList.remove('hidden');
+        pinLabel.textContent = 'Valor (R$)';
+        pinInp.inputMode = 'decimal';
+        pinInp.maxLength = 16;
+        pinInp.placeholder = '0,00';
+        pinInp.value = CL_UTILS.formatMoneyInput(CL_UTILS.parseBRL(item.pin));
+        pinInp.required = true;
+      } else if (isTut) {
+        pinWrap.classList.remove('hidden');
+        pinLabel.textContent = 'Link do YouTube';
+        pinInp.inputMode = 'url';
+        pinInp.maxLength = 300;
+        pinInp.placeholder = 'https://youtu.be/...';
+        pinInp.value = item.pin || '';
+        pinInp.required = true;
+      } else {
+        pinWrap.classList.remove('hidden');
+        pinLabel.textContent = 'Novo PIN (deixe vazio para manter o atual)';
+        pinInp.inputMode = 'numeric';
+        pinInp.maxLength = 12;
+        pinInp.placeholder = 'Manter PIN atual';
+        pinInp.value = '';
+        pinInp.required = false;
+      }
+      cadEditModal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
-    document.getElementById('confirm-cancel').onclick = () => {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      STATE.confirmAction = null;
-    };
-    document.getElementById('confirm-ok').onclick = async () => {
-      const fn = STATE.confirmAction;
-      document.getElementById('confirm-modal').classList.add('hidden');
-      STATE.confirmAction = null;
-      if (fn) await fn();
-    };
+
+    document.getElementById('cad-edit-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('cad-edit-id').value;
+      const tipo = document.getElementById('cad-edit-tipo').value;
+      const nome = document.getElementById('cad-edit-nome').value.trim();
+      const pinRaw = document.getElementById('cad-edit-pin').value.trim();
+      const isPrice = tipo === 'PRECO_LAV' || tipo === 'PRECO_LUB';
+      const isTut = tipo.startsWith('TUTORIAL_');
+      const item = STATE.cadastros.find(c => c.id === id);
+      if (!item || !nome) return;
+
+      if (isPrice) {
+        const valor = CL_UTILS.parseBRL(pinRaw);
+        if (valor <= 0) { CL_UTILS.showToast('Informe um valor válido.', 'error'); return; }
+        item.nome = nome;
+        item.pin = CL_UTILS.formatMoneyInput(valor);
+      } else if (isTut) {
+        if (!CL_UTILS.parseYouTubeEmbed(pinRaw)) {
+          CL_UTILS.showToast('Cole um link válido do YouTube (watch, youtu.be ou Shorts).', 'error');
+          return;
+        }
+        item.nome = nome;
+        item.pin = pinRaw;
+      } else {
+        if (pinRaw && pinRaw.length < 4) {
+          CL_UTILS.showToast('O PIN deve ter pelo menos 4 dígitos.', 'error');
+          return;
+        }
+        item.nome = nome;
+        if (pinRaw) item.pin = pinRaw;
+      }
+      closeCadEdit();
+      await persistCadastros();
+    });
 
     async function tryLogin() {
       const pin = document.getElementById('login-pin-input').value.trim();
@@ -512,11 +732,15 @@
       err.classList.add('hidden');
       btn.disabled = true; btn.textContent = 'Verificando...';
       try {
-        const res = await CL_API.login(STATE.cfg.url, 'admin', pin);
+        const res = await CL_API.login(STATE.cfg.url, 'admin', pin, { persist: false });
         if (!res.user || res.user.tipo !== 'SUPER') {
           throw new Error('Acesso restrito ao Admin.');
         }
         STATE.user = res.user;
+        if (res.config && res.config.validityDays) {
+          STATE.cfg.validityDays = res.config.validityDays;
+          CL_CONFIG.saveAppConfig(STATE.cfg);
+        }
         enterApp();
         await syncData(false);
       } catch (e) {
@@ -545,7 +769,6 @@
       document.getElementById('cfg-url').value = STATE.cfg.url || '';
       document.getElementById('cfg-days').value = STATE.cfg.validityDays || 30;
       renderAll();
-      if (window.lucide) lucide.createIcons();
     }
 
     function switchTab(tab) {
@@ -567,7 +790,11 @@
       CL_CONFIG.saveCadastros(STATE.cadastros);
       if (CL_API.hasUrl(STATE.cfg)) {
         try {
-          await CL_API.saveCadastros(STATE.cfg.url, STATE.cadastros);
+          const res = await CL_API.saveCadastros(STATE.cfg.url, STATE.cadastros);
+          if (res && Array.isArray(res.cadastros)) {
+            STATE.cadastros = res.cadastros;
+            CL_CONFIG.saveCadastros(STATE.cadastros);
+          }
           CL_UTILS.showToast('Salvo na planilha!', 'success');
         } catch (err) {
           CL_UTILS.showToast('Salvo localmente, erro na planilha: ' + err.message, 'amber');
@@ -584,8 +811,8 @@
       const nome = document.getElementById('cad-nome').value.trim();
       const pin = tipo === 'LUBRIFICADOR' ? '' : document.getElementById('cad-pin').value.trim();
       if (!nome) return;
-      if (tipo !== 'LUBRIFICADOR' && !pin) {
-        CL_UTILS.showToast('Informe um PIN de acesso.', 'error');
+      if (tipo !== 'LUBRIFICADOR' && pin.length < 4) {
+        CL_UTILS.showToast('Informe um PIN de acesso com pelo menos 4 dígitos.', 'error');
         return;
       }
       STATE.cadastros.push({ id: tipo.toLowerCase() + '_' + Date.now(), tipo, nome, pin });
@@ -626,24 +853,58 @@
       await persistCadastros();
     };
 
+    document.getElementById('tut-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const tipo = document.getElementById('tut-tipo').value;
+      const nome = document.getElementById('tut-nome').value.trim();
+      const url = document.getElementById('tut-url').value.trim();
+      if (!nome) return;
+      if (!CL_UTILS.parseYouTubeEmbed(url)) {
+        CL_UTILS.showToast('Informe um link válido do YouTube (watch, youtu.be ou Shorts).', 'error');
+        return;
+      }
+      STATE.cadastros.push({ id: 'tut_' + Date.now(), tipo, nome, pin: url });
+      document.getElementById('tut-form').reset();
+      await persistCadastros();
+    });
+
     function renderCadGroup(elId, tipo) {
       const list = STATE.cadastros.filter(c => c.tipo === tipo);
       const el = document.getElementById(elId);
+      if (!el) return;
       const isPrice = tipo === 'PRECO_LAV' || tipo === 'PRECO_LUB';
+      const isTut = tipo.startsWith('TUTORIAL_');
       el.innerHTML = list.length
-        ? list.map(c => `
+        ? list.map(c => {
+          const yt = isTut ? CL_UTILS.parseYouTubeEmbed(c.pin) : null;
+          return `
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="min-w-0">
-              <p class="text-sm font-bold text-slate-900 truncate">${CL_UTILS.escapeHtml(c.nome)}</p>
+              <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${CL_UTILS.escapeHtml(c.nome)}</p>
               ${isPrice
                 ? `<p class="text-xs font-extrabold text-emerald-700">${CL_UTILS.formatBRL(CL_UTILS.parseBRL(c.pin))}</p>`
-                : (tipo !== 'LUBRIFICADOR' ? `<p class="text-[10px] font-semibold text-emerald-700">PIN protegido</p>` : '<p class="text-[10px] text-slate-400">Sem login</p>')}
+                : isTut
+                  ? (yt ? `<a href="${CL_UTILS.escapeHtml(yt.watchUrl)}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold text-sky-700 hover:underline">${yt.isShorts ? 'YouTube Shorts ↗' : 'YouTube ↗'}</a>` : '<p class="text-[10px] text-rose-600">Link inválido</p>')
+                  : (tipo !== 'LUBRIFICADOR' ? `<p class="text-[10px] font-semibold text-emerald-700">PIN protegido</p>` : '<p class="text-[10px] text-slate-400">Sem login</p>')}
             </div>
-            <button type="button" data-del-cad="${CL_UTILS.escapeHtml(c.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Remover">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>`).join('')
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" data-edit-cad="${CL_UTILS.escapeHtml(c.id)}" class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50" title="Editar">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-del-cad="${CL_UTILS.escapeHtml(c.id)}" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Remover">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>`;
+        }).join('')
         : '<p class="text-xs text-slate-400">Nenhum cadastrado.</p>';
+
+      el.querySelectorAll('[data-edit-cad]').forEach(btn => {
+        btn.onclick = () => {
+          const item = STATE.cadastros.find(x => x.id === btn.dataset.editCad);
+          if (item) openCadEditModal(item);
+        };
+      });
       el.querySelectorAll('[data-del-cad]').forEach(btn => {
         btn.onclick = () => {
           const item = STATE.cadastros.find(x => x.id === btn.dataset.delCad);
@@ -662,79 +923,13 @@
       renderCadGroup('list-lubs', 'LUBRIFICADOR');
       renderCadGroup('list-preco-lav', 'PRECO_LAV');
       renderCadGroup('list-preco-lub', 'PRECO_LUB');
+      renderCadGroup('list-tut-chefe', 'TUTORIAL_CHEFE');
+      renderCadGroup('list-tut-caixa', 'TUTORIAL_CAIXA');
+      renderCadGroup('list-tut-admin', 'TUTORIAL_ADMIN');
       if (window.lucide) lucide.createIcons();
     }
 
-    // Modal de Edição de Lançamento
-    function openEditModal(rec) {
-      document.getElementById('edit-id').value = rec.id;
-      document.getElementById('edit-plate').value = rec.plate;
-      document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
-      document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
-      document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
-      const respSel = document.getElementById('edit-resp');
-      const chefesList = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
-      respSel.innerHTML = '<option value="">— Sem chefe —</option>' +
-        chefesList.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
-      if (rec.responsavel && !chefesList.some(c => c.nome === rec.responsavel)) {
-        respSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.responsavel)}">${CL_UTILS.escapeHtml(rec.responsavel)} (atual)</option>`;
-      }
-      respSel.value = rec.responsavel || '';
-      document.getElementById('edit-pagopor').value = rec.pagoPor || '';
-      document.getElementById('edit-obs').value = rec.obs || '';
-
-      const lubSel = document.getElementById('edit-lub');
-      const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
-      lubSel.innerHTML = '<option value="">— Nenhum —</option>' +
-        lubs.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
-      if (rec.lubrificador && !lubs.some(l => l.nome === rec.lubrificador)) {
-        lubSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.lubrificador)}">${CL_UTILS.escapeHtml(rec.lubrificador)}</option>`;
-      }
-      lubSel.value = rec.lubrificador || '';
-
-      document.getElementById('edit-modal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-    const closeEdit = () => document.getElementById('edit-modal').classList.add('hidden');
-    document.getElementById('edit-close').onclick = closeEdit;
-    document.getElementById('edit-cancel').onclick = closeEdit;
-
-    document.getElementById('edit-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const id = document.getElementById('edit-id').value;
-      const plate = CL_UTILS.normalizePlate(document.getElementById('edit-plate').value);
-      const valor = CL_UTILS.parseBRL(document.getElementById('edit-valor').value);
-      if (plate.length < 5) {
-        CL_UTILS.showToast('Placa inválida.', 'error');
-        return;
-      }
-      const btn = document.getElementById('edit-save-btn');
-      btn.disabled = true;
-      btn.textContent = 'Salvando...';
-      try {
-        await CL_API.editRecord(STATE.cfg.url, {
-          id,
-          plate,
-          valor,
-          servico: document.getElementById('edit-servico').value,
-          status: document.getElementById('edit-status').value,
-          responsavel: document.getElementById('edit-resp').value.trim(),
-          pagoPor: document.getElementById('edit-pagopor').value.trim(),
-          lubrificador: document.getElementById('edit-lub').value,
-          obs: document.getElementById('edit-obs').value.trim()
-        });
-        closeEdit();
-        CL_UTILS.showToast('Lançamento atualizado!', 'success');
-        await syncData(false);
-      } catch (err) {
-        CL_UTILS.showToast('Erro ao editar: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Salvar alterações';
-      }
-    });
-
-    async function syncData(showFeedback = false) {
+    async function syncData(showFeedback = false, forceLoadAll = false) {
       const warnEl = document.getElementById('api-warning');
       const loginStatus = document.getElementById('login-sync-status');
       if (!CL_API.hasUrl(STATE.cfg)) {
@@ -745,10 +940,21 @@
       }
       try {
         if (!STATE.user || !CL_CONFIG.loadToken()) {
+          if (window.lucide) lucide.createIcons();
+          try {
+            const pub = await CL_API.fetchPublicUsers(STATE.cfg.url);
+            if (Array.isArray(pub.tutorials) && pub.tutorials.length) {
+              const nonTuts = STATE.cadastros.filter(c => !String(c.tipo || '').startsWith('TUTORIAL_'));
+              STATE.cadastros = nonTuts.concat(pub.tutorials);
+              CL_CONFIG.saveCadastros(STATE.cadastros);
+            }
+          } catch (e) {}
           loginStatus.textContent = 'Pronto para autenticar';
           return;
         }
-        const data = await CL_API.fetchAll(STATE.cfg.url);
+        if (forceLoadAll) STATE.loadAllHistory = true;
+        CL_UI.updateSyncIndicator('syncing');
+        const data = await CL_API.fetchAll(STATE.cfg.url, { loadAll: STATE.loadAllHistory });
         if (data.authRequired) {
           CL_CONFIG.clearAuth();
           STATE.user = null;
@@ -758,12 +964,20 @@
           return;
         }
         STATE.records = data.records;
+        STATE.hasMoreHistory = Boolean(data.hasMoreHistory);
+        STATE.hiddenOlderCount = Number(data.hiddenOlderCount) || 0;
+        STATE.historyWindowDays = Number(data.historyWindowDays) || 90;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
-        if (data.apiVersion > 0 && data.apiVersion < 7) {
-          warnEl.textContent = 'Apps Script desatualizado! Implante o código apps_script_v7.gs como "Nova versão".';
+        if (data.config && data.config.validityDays) {
+          STATE.cfg.validityDays = data.config.validityDays;
+          CL_CONFIG.saveAppConfig(STATE.cfg);
+          document.getElementById('cfg-days').value = STATE.cfg.validityDays;
+        }
+        if (data.apiVersion > 0 && data.apiVersion < 8) {
+          warnEl.textContent = 'Apps Script pode ser atualizado para v8 (PIN criptografado, sem vazamento de token e prazo sincronizado). Implante o apps_script_v7.gs atualizado como "Nova versão".';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
@@ -771,6 +985,8 @@
         loginStatus.textContent = 'Conectado à planilha';
         if (STATE.user) renderAll();
         CL_API.updateOfflineBanner(document.getElementById('offline-banner'), Boolean(data.offline), Number(data.pendingCount) || 0);
+        CL_UI.updateSyncIndicator(data.offline ? 'offline' : 'online', { pendingCount: Number(data.pendingCount) || 0, lastSyncAt: data.offline ? null : Date.now() });
+        CL_UI.notifyOutboxRejected(data.rejectedOutbox);
         if (data.offline) {
           loginStatus.textContent = 'Modo offline (dados locais)';
         } else if (data.syncedCount > 0) {
@@ -779,21 +995,39 @@
         if (showFeedback) CL_UTILS.showToast(data.offline ? 'Sem internet — mostrando dados salvos no aparelho.' : 'Dados atualizados!', data.offline ? 'amber' : 'success');
       } catch (err) {
         loginStatus.textContent = 'Falha ao conectar na planilha';
+        CL_UI.updateSyncIndicator('error');
         if (showFeedback) CL_UTILS.showToast('Erro: ' + err.message, 'error');
       }
     }
     document.getElementById('btn-refresh').onclick = () => syncData(true);
+    document.getElementById('sync-status-pill').onclick = () => syncData(true);
+    document.getElementById('btn-load-all-hist').onclick = () => syncData(true, true);
 
     document.getElementById('btn-save-cfg').onclick = async () => {
-      STATE.cfg = {
-        url: document.getElementById('cfg-url').value.trim(),
-        validityDays: Math.max(1, Math.min(365, Math.floor(Number(document.getElementById('cfg-days').value) || 30)))
-      };
+      const newUrl = document.getElementById('cfg-url').value.trim();
+      const newDays = Math.max(1, Math.min(365, Math.floor(Number(document.getElementById('cfg-days').value) || 30)));
+      STATE.cfg = { url: newUrl, validityDays: newDays };
       CL_CONFIG.saveAppConfig(STATE.cfg);
-      await syncData(true);
+      if (CL_API.hasUrl(STATE.cfg) && STATE.user) {
+        try {
+          await CL_API.saveConfig(STATE.cfg.url, { validityDays: newDays });
+          CL_UTILS.showToast('Configurações salvas e sincronizadas na planilha!', 'success');
+        } catch (err) {
+          CL_UTILS.showToast('Salvo localmente. Para sincronizar o prazo com todos os aparelhos, atualize o Apps Script: ' + err.message, 'amber');
+        }
+      }
+      await syncData(false);
     };
 
-    document.getElementById('btn-export-csv').onclick = () => {
+    async function ensureAllRecordsForBackup() {
+      if (STATE.hasMoreHistory && navigator.onLine && CL_API.hasUrl(STATE.cfg)) {
+        CL_UTILS.showToast('Carregando histórico completo para o backup...', 'dark');
+        await syncData(false, true);
+      }
+    }
+
+    document.getElementById('btn-export-csv').onclick = async () => {
+      await ensureAllRecordsForBackup();
       const header = 'ID;Placa;DataHora;Servico;Status;DataPagamento;Valor;Responsavel;PagoPor;Lubrificador;Observacao\n';
       const rows = STATE.records.map(r => [
         r.id, r.plate, r.date, r.servico, r.status, r.paidAt, String(r.valor).replace('.', ','),
@@ -803,25 +1037,97 @@
         `"${(r.obs || '').replace(/"/g, '""')}"`
       ].join(';')).join('\n');
       CL_UTILS.downloadFile('\uFEFF' + header + rows, `controle_lavacoes_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
-      CL_UTILS.showToast('CSV baixado!', 'success');
+      CL_UTILS.showToast('CSV completo baixado!', 'success');
     };
 
-    document.getElementById('btn-export-json').onclick = () => {
-      CL_UTILS.downloadFile(JSON.stringify({ exportedAt: new Date().toISOString(), cadastros: STATE.cadastros, records: STATE.records }, null, 2),
+    document.getElementById('btn-export-json').onclick = async () => {
+      await ensureAllRecordsForBackup();
+      CL_UTILS.downloadFile(JSON.stringify({ exportedAt: new Date().toISOString(), config: { validityDays: STATE.cfg.validityDays }, cadastros: STATE.cadastros, records: STATE.records }, null, 2),
         `backup_lavacoes_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
-      CL_UTILS.showToast('Backup JSON baixado!', 'success');
+      CL_UTILS.showToast('Backup JSON completo baixado!', 'success');
     };
 
-    document.getElementById('btn-copy-gs').onclick = async () => {
-      try {
-        const res = await fetch('./apps_script_v7.gs');
-        const txt = await res.text();
-        await CL_UTILS.copyText(txt);
-        CL_UTILS.showToast('Segurança v7 (Apps Script) copiado!', 'success');
-      } catch (e) {
-        CL_UTILS.showToast('Abra o arquivo apps_script_v7.gs na pasta do app.', 'amber');
+    function renderHistorico() {
+      const wrap = document.getElementById('hist-load-all-wrap');
+      if (STATE.hasMoreHistory && STATE.hiddenOlderCount > 0) {
+        document.getElementById('hist-load-all-text').textContent =
+          `Mostrando os últimos ${STATE.historyWindowDays} dias (+${STATE.hiddenOlderCount} registros antigos ocultos para maior velocidade).`;
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
       }
-    };
+
+      const q = document.getElementById('hist-search').value.trim();
+      const svc = document.getElementById('hist-filter-svc').value;
+      const { from, to } = dateFilterUI.getRange();
+      const filtered = STATE.records.filter(r => {
+        if (svc && r.servico !== svc) return false;
+        if (!CL_UTILS.matchesDateRange(r.paidAt || r.date, from, to)) return false;
+        return CL_UTILS.matchesSearch(r, q);
+      }).sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
+
+      const totalVal = filtered.reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      const paidVal = filtered.filter(r => r.status === 'PAGO').reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      const lavQ = filtered.filter(r => r.servico === 'LAVACAO').length;
+      const lubQ = filtered.filter(r => r.servico === 'LUBRIFICACAO').length;
+      const ambQ = filtered.filter(r => r.servico === 'AMBOS').length;
+      const summaryEl = document.getElementById('hist-summary-bar');
+      if (summaryEl) {
+        const diffPaid = Math.abs(totalVal - paidVal) > 0.01;
+        summaryEl.innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
+            <strong class="text-white">${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}</strong>
+            <span>Lavação: <strong class="text-emerald-300">${lavQ}</strong></span>
+            <span>Lub.: <strong class="text-sky-300">${lubQ}</strong></span>
+            <span>Os dois: <strong class="text-violet-300">${ambQ}</strong></span>
+          </div>
+          <div class="font-extrabold text-emerald-300 text-sm">
+            Total: ${CL_UTILS.formatBRL(totalVal)}${diffPaid ? ` <span class="text-[11px] font-semibold text-slate-300">(Pagos: ${CL_UTILS.formatBRL(paidVal)})</span>` : ''}
+          </div>`;
+      }
+
+      document.getElementById('hist-table-body').innerHTML = filtered.length
+        ? filtered.slice(0, 300).map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-plate font-bold">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</td>
+            <td class="px-4 py-3">${CL_UTILS.getServiceBadgeHtml(r.servico)}</td>
+            <td class="px-4 py-3 text-slate-600">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}</td>
+            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.responsavel || '—')}</td>
+            <td class="px-4 py-3 font-medium">${CL_UTILS.escapeHtml(r.pagoPor || '—')}</td>
+            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.lubrificador || '—')}</td>
+            <td class="px-4 py-3 font-bold">${CL_UTILS.formatBRL(r.valor)}</td>
+            <td class="px-4 py-3">${CL_UTILS.getStatusBadgeHtml(r.status)}${r.pendingSync ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Pendente sync</span>' : ''}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button type="button" data-edit-rec="${CL_UTILS.escapeHtml(r.id)}" class="btn-edit-rec p-1.5 rounded-lg text-sky-600 hover:bg-sky-50" title="Editar">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-del-rec="${CL_UTILS.escapeHtml(r.id)}" data-del-plate="${CL_UTILS.escapeHtml(r.plate)}" class="btn-del-rec p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Excluir">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
+
+      document.querySelectorAll('.btn-edit-rec').forEach(btn => {
+        btn.onclick = () => {
+          const rec = STATE.records.find(x => x.id === btn.dataset.editRec);
+          if (rec) editUI.open(rec);
+        };
+      });
+      document.querySelectorAll('.btn-del-rec').forEach(btn => {
+        btn.onclick = () => askConfirm('Excluir registro', `Excluir definitivamente o registro de ${CL_UTILS.formatPlateDisplay(btn.dataset.delPlate)}?`, async () => {
+          try {
+            await CL_API.deleteRecord(STATE.cfg.url, btn.dataset.delRec);
+            CL_UTILS.showToast('Registro excluído.', 'success');
+            await syncData(false);
+          } catch (err) {
+            CL_UTILS.showToast('Erro: ' + err.message, 'error');
+          }
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
 
     function renderAll() {
       const wait = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -850,17 +1156,8 @@
         }).join('')
         : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo na fila.</div>';
 
-      document.querySelectorAll('.btn-adv').forEach(btn => {
-        btn.onclick = async () => {
-          try {
-            await CL_API.updateStatus(STATE.cfg.url, btn.dataset.advId, btn.dataset.advNext);
-            CL_UTILS.showToast('Status atualizado!', 'success');
-            await syncData(false);
-          } catch (err) {
-            CL_UTILS.showToast('Erro: ' + err.message, 'error');
-          }
-        };
-      });
+      CL_UI.bindAdvanceButtons({ getUrl: () => STATE.cfg.url, onUpdated: () => syncData(false) });
+
       document.querySelectorAll('.btn-pay').forEach(btn => {
         btn.onclick = () => askConfirm('Confirmar pagamento', `Marcar ${CL_UTILS.formatPlateDisplay(btn.dataset.payPlate)} como PAGO por Admin?`, async () => {
           try {
@@ -873,103 +1170,43 @@
         }, 'bg-emerald-600 hover:bg-emerald-700');
       });
 
-      const now = Date.now();
-      const todayStart = CL_UTILS.startOfDay(new Date()).getTime();
-      const dNow = new Date();
-      const monthStart = new Date(dNow.getFullYear(), dNow.getMonth(), 1).getTime();
-      let g12 = 0, g12q = 0, hj = 0, hjq = 0, ms = 0, msq = 0;
-      const lubCount = {}, chefeM = {};
-      paid.forEach(r => {
-        const t = new Date(r.paidAt || r.date).getTime();
-        const v = Number(r.valor) || 0;
-        if (now - t <= CL_CONFIG.MS_12H) { g12 += v; g12q++; }
-        if (t >= todayStart) { hj += v; hjq++; }
-        if (t >= monthStart) {
-          ms += v; msq++;
-          const caixaNames = STATE.cadastros.filter(c => c.tipo === 'CAIXA').map(c => c.nome.toUpperCase());
-          const rawResp = (r.responsavel || '').trim();
-          const ch = (!rawResp || caixaNames.includes(rawResp.toUpperCase())) ? 'Sem chefe definido' : rawResp;
-          chefeM[ch] = (chefeM[ch] || 0) + v;
-          if ((r.servico === 'LUBRIFICACAO' || r.servico === 'AMBOS') && r.lubrificador) {
-            lubCount[r.lubrificador] = (lubCount[r.lubrificador] || 0) + 1;
-          }
-        }
-      });
+      const k = CL_UI.computeKpis(paid, STATE.cadastros);
+      document.getElementById('kpi-12h').textContent = CL_UTILS.formatBRL(k.g12h);
+      document.getElementById('kpi-12h-qtd').textContent = `${k.g12hQ} serviços`;
+      document.getElementById('kpi-hoje').textContent = CL_UTILS.formatBRL(k.hoje);
+      document.getElementById('kpi-hoje-qtd').textContent = `${k.hojeQ} serviços`;
+      document.getElementById('kpi-mes').textContent = CL_UTILS.formatBRL(k.mes);
+      document.getElementById('kpi-mes-qtd').textContent = `${k.mesQ} serviços`;
 
-      document.getElementById('kpi-12h').textContent = CL_UTILS.formatBRL(g12);
-      document.getElementById('kpi-12h-qtd').textContent = `${g12q} serviços`;
-      document.getElementById('kpi-hoje').textContent = CL_UTILS.formatBRL(hj);
-      document.getElementById('kpi-hoje-qtd').textContent = `${hjq} serviços`;
-      document.getElementById('kpi-mes').textContent = CL_UTILS.formatBRL(ms);
-      document.getElementById('kpi-mes-qtd').textContent = `${msq} serviços`;
-
-      const lubEntries = Object.entries(lubCount).sort((a, b) => b[1] - a[1]);
+      const lubEntries = Object.entries(k.lubCount).sort((a, b) => b[1] - a[1]);
       document.getElementById('lub-month-list').innerHTML = lubEntries.length
         ? lubEntries.map(([n, q]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-sky-700">${q} lub.</span></div>`).join('')
         : '<p class="text-slate-400">Nenhuma lubrificação neste mês.</p>';
 
-      const chEntries = Object.entries(chefeM).sort((a, b) => b[1] - a[1]);
+      const chEntries = Object.entries(k.chefeMonth).sort((a, b) => b[1] - a[1]);
       document.getElementById('chefe-month-list').innerHTML = chEntries.length
         ? chEntries.map(([n, v]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-emerald-700">${CL_UTILS.formatBRL(v)}</span></div>`).join('')
         : '<p class="text-slate-400">Nenhum pagamento neste mês.</p>';
 
       renderCadastros();
-
-      const q = document.getElementById('hist-search').value.trim().toUpperCase();
-      const svc = document.getElementById('hist-filter-svc').value;
-      const filtered = STATE.records.filter(r => {
-        if (svc && r.servico !== svc) return false;
-        if (!q) return true;
-        return r.plate.includes(q)
-          || (r.responsavel || '').toUpperCase().includes(q)
-          || (r.pagoPor || '').toUpperCase().includes(q)
-          || (r.lubrificador || '').toUpperCase().includes(q);
-      }).sort((a, b) => new Date(b.date) - new Date(a.date));
-
-      document.getElementById('hist-table-body').innerHTML = filtered.length
-        ? filtered.slice(0, 300).map(r => `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-plate font-bold">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</td>
-            <td class="px-4 py-3">${CL_UTILS.getServiceBadgeHtml(r.servico)}</td>
-            <td class="px-4 py-3 text-slate-600">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}</td>
-            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.responsavel || '—')}</td>
-            <td class="px-4 py-3 font-medium">${CL_UTILS.escapeHtml(r.pagoPor || '—')}</td>
-            <td class="px-4 py-3">${CL_UTILS.escapeHtml(r.lubrificador || '—')}</td>
-            <td class="px-4 py-3 font-bold">${CL_UTILS.formatBRL(r.valor)}</td>
-            <td class="px-4 py-3">${CL_UTILS.getStatusBadgeHtml(r.status)}${r.pendingSync ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300">Pendente sync</span>' : ''}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
-              <button type="button" data-edit-rec="${CL_UTILS.escapeHtml(r.id)}" class="btn-edit-rec p-1.5 rounded-lg text-sky-600 hover:bg-sky-50" title="Editar">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button type="button" data-del-rec="${CL_UTILS.escapeHtml(r.id)}" data-del-plate="${CL_UTILS.escapeHtml(r.plate)}" class="btn-del-rec p-1.5 rounded-lg text-rose-600 hover:bg-rose-50" title="Excluir">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>`).join('')
-        : '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
-
-      document.querySelectorAll('.btn-edit-rec').forEach(btn => {
-        btn.onclick = () => {
-          const rec = STATE.records.find(x => x.id === btn.dataset.editRec);
-          if (rec) openEditModal(rec);
-        };
-      });
-      document.querySelectorAll('.btn-del-rec').forEach(btn => {
-        btn.onclick = () => askConfirm('Excluir registro', `Excluir definitivamente o registro de ${CL_UTILS.formatPlateDisplay(btn.dataset.delPlate)}?`, async () => {
-          try {
-            await CL_API.deleteRecord(STATE.cfg.url, btn.dataset.delRec);
-            CL_UTILS.showToast('Registro excluído.', 'success');
-            await syncData(false);
-          } catch (err) {
-            CL_UTILS.showToast('Erro: ' + err.message, 'error');
-          }
-        });
-      });
-
-      if (window.lucide) lucide.createIcons();
+      renderHistorico();
+      nfUI.render();
     }
-    document.getElementById('hist-search').addEventListener('input', renderAll);
-    document.getElementById('hist-filter-svc').addEventListener('change', renderAll);
+
+    const dateFilterUI = CL_UI.initDateFilter({
+      onChange: renderHistorico,
+      onMaybeNeedAll(fromYmd) {
+        if (!STATE.hasMoreHistory || STATE.loadAllHistory || !navigator.onLine) return;
+        const [y, m, d] = fromYmd.split('-').map(Number);
+        const cutoff = Date.now() - STATE.historyWindowDays * 86400000;
+        if (new Date(y, m - 1, d).getTime() < cutoff) {
+          syncData(false, true);
+        }
+      }
+    });
+
+    document.getElementById('hist-search').addEventListener('input', CL_UTILS.debounce(renderHistorico, 120));
+    document.getElementById('hist-filter-svc').addEventListener('change', renderHistorico);
 
     const saved = CL_CONFIG.loadSession();
     if (saved && saved.tipo === 'SUPER' && CL_CONFIG.loadToken()) {
@@ -977,134 +1214,16 @@
       enterApp();
     }
     syncData(false);
-    setInterval(() => { if (STATE.user) syncData(false); }, 30000);
-    const closePinModal = () => {
-      document.getElementById('pin-modal').classList.add('hidden');
-      document.getElementById('pin-form').reset();
-      document.getElementById('pin-error').classList.add('hidden');
-    };
-    document.getElementById('btn-change-pin').onclick = () => {
-      document.getElementById('pin-modal').classList.remove('hidden');
-      document.getElementById('pin-old').focus();
-      if (window.lucide) lucide.createIcons();
-    };
-    document.getElementById('pin-close').onclick = closePinModal;
-    document.getElementById('pin-cancel').onclick = closePinModal;
-    document.getElementById('pin-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const errEl = document.getElementById('pin-error');
-      const oldPin = document.getElementById('pin-old').value.trim();
-      const newPin = document.getElementById('pin-new').value.trim();
-      const confPin = document.getElementById('pin-confirm').value.trim();
-      errEl.classList.add('hidden');
-      if (newPin.length < 4) {
-        errEl.textContent = 'A nova senha deve ter pelo menos 4 dígitos.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (newPin !== confPin) {
-        errEl.textContent = 'As senhas novas não coincidem.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      const btn = document.getElementById('pin-save-btn');
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      try {
-        await CL_API.changeMyPin(STATE.cfg.url, oldPin, newPin);
-        closePinModal();
-        CL_UTILS.showToast('Senha do Admin alterada com sucesso!', 'success');
-      } catch (err) {
-        errEl.textContent = err.message || 'Erro ao alterar senha.';
-        errEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Salvar senha';
-      }
-    });
-
-    const NF_SELECTED = new Set();
-
-    function getNfSelectedRecords() {
-      return STATE.records.filter(r => NF_SELECTED.has(String(r.id)))
-        .sort((a, b) => new Date(a.paidAt || a.date) - new Date(b.paidAt || b.date));
-    }
-
-    function updateNfOutput() {
-      const sel = getNfSelectedRecords();
-      const outEl = document.getElementById('nf-output');
-      const cntEl = document.getElementById('nf-sel-count');
-      if (!outEl || !cntEl) return;
-      cntEl.textContent = sel.length;
-      outEl.value = sel.length ? CL_UTILS.buildInvoiceText(sel, false) : '';
-    }
-
-    function renderNfList() {
-      const listEl = document.getElementById('nf-list');
-      const searchEl = document.getElementById('nf-search');
-      if (!listEl || !searchEl) return;
-      const q = searchEl.value.trim().toUpperCase();
-      const sorted = STATE.records.slice()
-        .sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))
-        .filter(r => !q || r.plate.includes(q) || (r.obs || '').toUpperCase().includes(q));
-      if (!sorted.length) {
-        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Nenhum serviço encontrado.</div>';
-        updateNfOutput();
-        return;
-      }
-      listEl.innerHTML = sorted.slice(0, 120).map(r => {
-        const checked = NF_SELECTED.has(String(r.id));
-        return `
-          <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 ${checked ? 'bg-emerald-50/70' : ''}">
-            <div class="flex items-center gap-3 min-w-0">
-              <input type="checkbox" data-nf-id="${CL_UTILS.escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="nf-chk w-4 h-4 accent-emerald-600 shrink-0">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-plate font-bold text-xs px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
-                  ${CL_UTILS.getServiceBadgeHtml(r.servico)}
-                  ${CL_UTILS.getStatusBadgeHtml(r.status)}
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}</p>
-              </div>
-            </div>
-            <span class="text-xs font-extrabold text-slate-900 shrink-0">${CL_UTILS.formatBRL(r.valor)}</span>
-          </label>`;
-      }).join('');
-      listEl.querySelectorAll('.nf-chk').forEach(chk => {
-        chk.onchange = () => {
-          if (chk.checked) NF_SELECTED.add(String(chk.dataset.nfId));
-          else NF_SELECTED.delete(String(chk.dataset.nfId));
-          renderNfList();
-        };
-      });
-      updateNfOutput();
-    }
-
-    document.getElementById('nf-search').addEventListener('input', renderNfList);
-    document.getElementById('nf-clear-sel').onclick = () => { NF_SELECTED.clear(); renderNfList(); };
-    document.getElementById('nf-copy-full').onclick = async () => {
-      const sel = getNfSelectedRecords();
-      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
-      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, false));
-      CL_UTILS.showToast('Descrição copiada!', 'success');
-    };
-    document.getElementById('nf-copy-line').onclick = async () => {
-      const sel = getNfSelectedRecords();
-      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
-      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, true));
-      CL_UTILS.showToast('Resumo em 1 linha copiado!', 'success');
-    };
-
-    const _origRenderAll = renderAll;
-    renderAll = function() {
-      _origRenderAll();
-      renderNfList();
-    };
+    CL_UI.startSmartPolling(() => { if (STATE.user) return syncData(false); }, 30000);
 
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
       syncData(false);
     });
     window.addEventListener('offline', () => {
-      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, CL_API.getPendingCount());
+      const pend = CL_API.getPendingCount();
+      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, pend);
+      CL_UI.updateSyncIndicator('offline', { pendingCount: pend });
     });
   </script>
 </body>

@@ -10,11 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./css/tailwind.min.css">
+  <script src="./js/lucide.min.js"></script>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="min-h-screen flex flex-col">
@@ -54,6 +51,11 @@
       </p>
 
       <div id="login-sync-status" class="mt-4 text-center text-[11px] text-slate-400"></div>
+      <div class="mt-3 text-center">
+        <button id="btn-login-help" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-900">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Como usar este aplicativo?
+        </button>
+      </div>
     </div>
   </div>
 
@@ -73,6 +75,14 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+          <button id="sync-status-pill" type="button" title="Clique para atualizar agora" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/10 border border-white/15 text-slate-200 text-[10px] sm:text-[11px] font-semibold transition cursor-pointer hover:bg-white/20">
+            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="sync-status-text" class="whitespace-nowrap">...</span>
+          </button>
+          <button id="btn-help" type="button" title="Como usar (vídeos e ajuda)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span class="hidden sm:inline">Ajuda</span>
+          </button>
           <button id="btn-change-pin" type="button" title="Alterar senha" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
             <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Senha</span>
@@ -292,15 +302,42 @@
 
       <!-- ABA: HISTÓRICO -->
       <section id="tab-historico" class="hidden fade-in space-y-3">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap gap-2 items-center">
-          <input id="hist-search" type="text" placeholder="Buscar placa, chefe, lubrificador ou caixa..."
-            class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
-          <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
-            <option value="">Todos serviços</option>
-            <option value="LAVACAO">Lavação</option>
-            <option value="LUBRIFICACAO">Lubrificação</option>
-            <option value="AMBOS">Lavação + Lub.</option>
-          </select>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
+          <div class="flex flex-wrap gap-2 items-center">
+            <input id="hist-search" type="text" placeholder="Buscar placa (com ou sem hífen), chefe, lubrificador ou caixa..."
+              class="flex-1 min-w-[180px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+            <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+              <option value="">Todos serviços</option>
+              <option value="LAVACAO">Lavação</option>
+              <option value="LUBRIFICACAO">Lubrificação</option>
+              <option value="AMBOS">Lavação + Lub.</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+                <span>De:</span>
+                <input id="hist-date-from" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
+              </label>
+              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
+                <span>Até:</span>
+                <input id="hist-date-to" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
+              </label>
+              <button id="hist-date-clear" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-600">Limpar</button>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto">
+              <button type="button" data-period="today" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Hoje</button>
+              <button type="button" data-period="7d" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">7 dias</button>
+              <button type="button" data-period="month" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Este mês</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="hist-summary-bar" class="bg-slate-900 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+        <div id="hist-load-all-wrap" class="hidden bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <span id="hist-load-all-text" class="text-sky-900 font-medium"></span>
+          <button id="btn-load-all-hist" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shrink-0">Carregar tudo</button>
         </div>
 
         <div id="hist-cards-mobile" class="md:hidden space-y-2.5"></div>
@@ -323,6 +360,7 @@
           </table>
         </div>
       </section>
+
       <!-- ABA: NOTA FISCAL -->
       <section id="tab-nf" class="hidden space-y-4 fade-in">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
@@ -488,9 +526,25 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Placa</label>
             <input id="edit-plate" type="text" maxlength="8" required class="w-full uppercase font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
           </div>
-          <div>
+          <div id="edit-valor-single-wrap">
             <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
             <input id="edit-valor" type="text" inputmode="decimal" required class="w-full font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+          </div>
+        </div>
+        <div id="edit-valor-dual-wrap" class="hidden space-y-2 p-3 rounded-xl bg-violet-50 border border-violet-200">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lavação (R$)</label>
+              <input id="edit-valor-lav" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lubrificação (R$)</label>
+              <input id="edit-valor-lub" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-violet-200 text-xs">
+            <span class="font-semibold text-violet-800">Total somado</span>
+            <span id="edit-valor-total" class="font-extrabold text-violet-950">R$ 0,00</span>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -542,6 +596,7 @@
   <script src="./js/config.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>
+  <script src="./js/shared.js"></script>
   <script>
     const STATE = {
       cfg: CL_CONFIG.loadAppConfig(),
@@ -549,29 +604,41 @@
       records: [],
       user: null,
       selectedLoginUser: null,
-      service: 'LAVACAO',
       queueFilter: 'ALL',
-      confirmAction: null
+      loadAllHistory: false,
+      hasMoreHistory: false,
+      hiddenOlderCount: 0,
+      historyWindowDays: 90
     };
 
     CL_UTILS.registerSW();
 
-    function askConfirm(title, msg, onOk) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-msg').textContent = msg;
-      STATE.confirmAction = onOk;
-      document.getElementById('confirm-modal').classList.remove('hidden');
-    }
-    document.getElementById('confirm-cancel').onclick = () => {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      STATE.confirmAction = null;
-    };
-    document.getElementById('confirm-ok').onclick = async () => {
-      const fn = STATE.confirmAction;
-      document.getElementById('confirm-modal').classList.add('hidden');
-      STATE.confirmAction = null;
-      if (fn) await fn();
-    };
+    const askConfirm = CL_UI.initConfirmModal('bg-emerald-600 hover:bg-emerald-700');
+    CL_UI.initPinModal({ getUrl: () => STATE.cfg.url });
+    CL_UI.initHelpModal({ role: 'CHEFE', getCadastros: () => STATE.cadastros });
+    const nfUI = CL_UI.initNotaFiscal({ getRecords: () => STATE.records });
+    CL_UI.initValeLookup({
+      getRecords: () => STATE.records,
+      getValidityDays: () => STATE.cfg.validityDays,
+      large: false
+    });
+    const editUI = CL_UI.initEditModal({
+      isAdmin: false,
+      getUrl: () => STATE.cfg.url,
+      getCadastros: () => STATE.cadastros,
+      onSaved: () => syncData(false)
+    });
+    const formUI = CL_UI.initNewServiceForm({
+      mode: 'chefe',
+      getCfg: () => STATE.cfg,
+      getRecords: () => STATE.records,
+      getCadastros: () => STATE.cadastros,
+      getUser: () => STATE.user,
+      onCreated: async () => {
+        await syncData(false);
+        switchTab('inicio');
+      }
+    });
 
     function renderLogin() {
       const chefes = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
@@ -615,8 +682,13 @@
       err.classList.add('hidden');
       btn.disabled = true; btn.textContent = 'Verificando...';
       try {
-        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin);
+        // No celular (PWA do Chefe), persiste sessão durante a validade do token (18h)
+        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin, { persist: true });
         STATE.user = res.user;
+        if (res.config && res.config.validityDays) {
+          STATE.cfg.validityDays = res.config.validityDays;
+          CL_CONFIG.saveAppConfig(STATE.cfg);
+        }
         enterApp();
         await syncData(false);
       } catch (e) {
@@ -645,10 +717,9 @@
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('header-user-name').textContent = STATE.user.nome;
-      populateLubrificadores();
-      renderPricePresets();
+      formUI.populateLubrificadores();
+      formUI.renderPricePresets();
       renderAll();
-      if (window.lucide) lucide.createIcons();
     }
 
     function switchTab(tab) {
@@ -677,103 +748,11 @@
           b.className = 'qfilter-btn px-2.5 py-1 rounded-lg whitespace-nowrap ' +
             (active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700');
         });
-        renderAll();
+        renderQueue();
       };
     });
 
-    function renderPricePresets() {
-      const lavPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LAV');
-      const lubPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LUB');
-
-      const buildChips = (list, targetInputId, onAfter) => list.map(p =>
-        `<button type="button" data-target="${targetInputId}" data-val="${CL_UTILS.formatMoneyInput(p.valor)}"
-          class="preset-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-900 border border-slate-200 text-[11px] font-bold text-slate-700 transition">
-          ${CL_UTILS.escapeHtml(p.nome)} · ${CL_UTILS.formatBRL(p.valor)}
-        </button>`
-      ).join('');
-
-      document.getElementById('presets-single').innerHTML =
-        STATE.service === 'LUBRIFICACAO' ? buildChips(lubPrices, 'new-valor') : buildChips(lavPrices, 'new-valor');
-      document.getElementById('presets-dual-lav').innerHTML = buildChips(lavPrices, 'new-valor-lav');
-      document.getElementById('presets-dual-lub').innerHTML = buildChips(lubPrices, 'new-valor-lub');
-
-      document.querySelectorAll('.preset-chip').forEach(btn => {
-        btn.onclick = () => {
-          const inp = document.getElementById(btn.dataset.target);
-          if (inp) {
-            inp.value = btn.dataset.val;
-            updateDualTotal();
-          }
-        };
-      });
-    }
-
-    function setService(code) {
-      STATE.service = code;
-      document.querySelectorAll('.svc-btn').forEach(b => {
-        const active = b.dataset.svc === code;
-        b.classList.toggle('svc-btn-active', active);
-        b.classList.toggle('svc-btn-inactive', !active);
-      });
-      const singleBox = document.getElementById('valor-single-box');
-      const dualBox = document.getElementById('valor-dual-box');
-      const lubBox = document.getElementById('lubrificador-box');
-      if (code === 'AMBOS') {
-        singleBox.classList.add('hidden');
-        dualBox.classList.remove('hidden');
-        lubBox.classList.remove('hidden');
-        updateDualTotal();
-      } else {
-        singleBox.classList.remove('hidden');
-        dualBox.classList.add('hidden');
-        document.getElementById('valor-single-label').textContent = code === 'LUBRIFICACAO' ? 'Valor da Lubrificação (R$)' : 'Valor da Lavação (R$)';
-        lubBox.classList.toggle('hidden', code !== 'LUBRIFICACAO');
-      }
-      renderPricePresets();
-    }
-    document.querySelectorAll('.svc-btn').forEach(b => b.onclick = () => setService(b.dataset.svc));
-
-    function updateDualTotal() {
-      const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
-      const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
-      document.getElementById('new-valor-total').textContent = CL_UTILS.formatBRL(vLav + vLub);
-    }
-    document.getElementById('new-valor-lav').addEventListener('input', updateDualTotal);
-    document.getElementById('new-valor-lub').addEventListener('input', updateDualTotal);
-
-    function checkDuplicatePlateInForm() {
-      const clean = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
-      const warn = document.getElementById('dup-plate-warning');
-      const btn = document.getElementById('new-submit-btn');
-      const activeDup = clean.length >= 7
-        ? STATE.records.find(r => r.plate === clean && CL_UTILS.isActiveInQueue(r.status))
-        : null;
-      if (activeDup) {
-        warn.textContent = `Bloqueado: a placa ${CL_UTILS.formatPlateDisplay(clean)} já está na fila (${CL_UTILS.getStatusLabel(activeDup.status)}).`;
-        warn.classList.remove('hidden');
-        btn.disabled = true;
-      } else {
-        warn.classList.add('hidden');
-        btn.disabled = false;
-      }
-      return Boolean(activeDup);
-    }
-
-    document.getElementById('new-plate').addEventListener('input', e => {
-      const clean = CL_UTILS.normalizePlate(e.target.value);
-      const type = CL_UTILS.detectPlateType(clean);
-      document.getElementById('new-plate-hint').textContent = type ? `Formato detectado: ${type}` : '';
-      checkDuplicatePlateInForm();
-    });
-
-    function populateLubrificadores() {
-      const sel = document.getElementById('new-lubrificador');
-      const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
-      sel.innerHTML = '<option value="">Selecione o lubrificador...</option>' +
-        lubs.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
-    }
-
-    async function syncData(showFeedback = false) {
+    async function syncData(showFeedback = false, forceLoadAll = false) {
       const warnEl = document.getElementById('api-warning');
       const loginStatus = document.getElementById('login-sync-status');
       if (!CL_API.hasUrl(STATE.cfg)) {
@@ -786,13 +765,21 @@
         loginStatus.textContent = 'Sincronizando...';
         if (!STATE.user || !CL_CONFIG.loadToken()) {
           const pub = await CL_API.fetchPublicUsers(STATE.cfg.url);
-          STATE.cadastros = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
+          const pubUsers = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
+          const pubTuts = Array.isArray(pub.tutorials) ? pub.tutorials : [];
+          STATE.cadastros = pubUsers.concat(pubTuts);
           CL_CONFIG.saveCadastros(STATE.cadastros);
-          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado (segurança v7)' : 'Atualize o Apps Script para v7';
+          if (pub.config && pub.config.validityDays) {
+            STATE.cfg.validityDays = pub.config.validityDays;
+            CL_CONFIG.saveAppConfig(STATE.cfg);
+          }
+          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado' : 'Atualize o Apps Script';
           renderLogin();
           return;
         }
-        const data = await CL_API.fetchAll(STATE.cfg.url);
+        if (forceLoadAll) STATE.loadAllHistory = true;
+        CL_UI.updateSyncIndicator('syncing');
+        const data = await CL_API.fetchAll(STATE.cfg.url, { loadAll: STATE.loadAllHistory });
         if (data.authRequired) {
           CL_CONFIG.clearAuth();
           STATE.user = null;
@@ -802,26 +789,35 @@
           return;
         }
         STATE.records = data.records;
+        STATE.hasMoreHistory = Boolean(data.hasMoreHistory);
+        STATE.hiddenOlderCount = Number(data.hiddenOlderCount) || 0;
+        STATE.historyWindowDays = Number(data.historyWindowDays) || 90;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
+        if (data.config && data.config.validityDays) {
+          STATE.cfg.validityDays = data.config.validityDays;
+          CL_CONFIG.saveAppConfig(STATE.cfg);
+        }
         if (data.apiVersion > 0 && data.apiVersion < 7) {
-          warnEl.textContent = 'Atenção: atualize o Google Apps Script para a versão v7 (apps_script_v7.gs) e implante como Nova versão.';
+          warnEl.textContent = 'Atenção: atualize o Google Apps Script e implante como Nova versão.';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
         }
         loginStatus.textContent = 'Conectado à planilha';
         if (STATE.user) {
-          populateLubrificadores();
-          renderPricePresets();
-          checkDuplicatePlateInForm();
+          formUI.populateLubrificadores();
+          formUI.renderPricePresets();
+          formUI.checkDuplicatePlate();
           renderAll();
         } else {
           renderLogin();
         }
         CL_API.updateOfflineBanner(document.getElementById('offline-banner'), Boolean(data.offline), Number(data.pendingCount) || 0);
+        CL_UI.updateSyncIndicator(data.offline ? 'offline' : 'online', { pendingCount: Number(data.pendingCount) || 0, lastSyncAt: data.offline ? null : Date.now() });
+        CL_UI.notifyOutboxRejected(data.rejectedOutbox);
         if (data.offline) {
           loginStatus.textContent = 'Modo offline (dados locais)';
         } else if (data.syncedCount > 0) {
@@ -830,89 +826,13 @@
         if (showFeedback) CL_UTILS.showToast(data.offline ? 'Sem internet — mostrando dados salvos no aparelho.' : 'Dados atualizados!', data.offline ? 'amber' : 'success');
       } catch (e) {
         loginStatus.textContent = 'Erro ao conectar na planilha';
+        CL_UI.updateSyncIndicator('error');
         if (showFeedback) CL_UTILS.showToast('Falha ao atualizar: ' + e.message, 'error');
       }
     }
     document.getElementById('btn-refresh').onclick = () => syncData(true);
-
-    document.getElementById('new-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      if (!CL_API.hasUrl(STATE.cfg)) {
-        CL_UTILS.showToast('Planilha não conectada. Configure no Admin.', 'error');
-        return;
-      }
-      const plate = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
-      if (plate.length < 7) {
-        CL_UTILS.showToast('Digite uma placa válida.', 'error');
-        return;
-      }
-      if (checkDuplicatePlateInForm()) {
-        CL_UTILS.showToast('Esta placa já está ativa na fila!', 'error');
-        return;
-      }
-      let valor = 0;
-      let obs = document.getElementById('new-obs').value.trim();
-      if (STATE.service === 'AMBOS') {
-        const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
-        const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
-        valor = vLav + vLub;
-        const breakdown = `Lav: ${CL_UTILS.formatBRL(vLav)} | Lub: ${CL_UTILS.formatBRL(vLub)}`;
-        obs = obs ? `${breakdown} — ${obs}` : breakdown;
-      } else {
-        valor = CL_UTILS.parseBRL(document.getElementById('new-valor').value);
-      }
-      if (valor <= 0) {
-        CL_UTILS.showToast('Informe o valor do serviço.', 'error');
-        return;
-      }
-      const lubrificador = (STATE.service === 'LUBRIFICACAO' || STATE.service === 'AMBOS')
-        ? document.getElementById('new-lubrificador').value : '';
-      if ((STATE.service === 'LUBRIFICACAO' || STATE.service === 'AMBOS') && !lubrificador && STATE.cadastros.some(c => c.tipo === 'LUBRIFICADOR')) {
-        CL_UTILS.showToast('Selecione quem fez a lubrificação.', 'amber');
-        return;
-      }
-
-      const btn = document.getElementById('new-submit-btn');
-      btn.disabled = true;
-      btn.textContent = 'Salvando...';
-      try {
-        const res = await CL_API.addRecord(STATE.cfg.url, {
-          id: 'lav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          plate,
-          date: new Date().toISOString(),
-          obs,
-          valor,
-          status: 'AGUARDANDO_LAVAGEM',
-          paidAt: '',
-          responsavel: STATE.user.nome,
-          lubrificador,
-          servico: STATE.service
-        });
-        document.getElementById('new-form').reset();
-        setService('LAVACAO');
-        document.getElementById('new-plate-hint').textContent = '';
-        document.getElementById('dup-plate-warning').classList.add('hidden');
-        CL_UTILS.showToast(res && res.queued ? 'Salvo offline! Será enviado quando a internet voltar.' : 'Placa adicionada na fila!', res && res.queued ? 'amber' : 'success');
-        await syncData(false);
-        switchTab('inicio');
-      } catch (err) {
-        CL_UTILS.showToast('Erro ao salvar: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Enviar para a Fila</span>';
-        if (window.lucide) lucide.createIcons();
-      }
-    });
-
-    async function advanceStatus(id, nextStatus) {
-      try {
-        const sRes = await CL_API.updateStatus(STATE.cfg.url, id, nextStatus);
-        CL_UTILS.showToast(sRes && sRes.queued ? 'Status salvo offline (pendente sincronizar).' : 'Status atualizado para: ' + CL_UTILS.getStatusLabel(nextStatus), sRes && sRes.queued ? 'amber' : 'success');
-        await syncData(false);
-      } catch (err) {
-        CL_UTILS.showToast('Erro: ' + err.message, 'error');
-      }
-    }
+    document.getElementById('sync-status-pill').onclick = () => syncData(true);
+    document.getElementById('btn-load-all-hist').onclick = () => syncData(true, true);
 
     function confirmPay(id, plate, valor) {
       askConfirm('Confirmar pagamento', `Marcar ${CL_UTILS.formatPlateDisplay(plate)} (${CL_UTILS.formatBRL(valor)}) como PAGO por ${STATE.user.nome}?`, async () => {
@@ -956,67 +876,103 @@
         </div>`;
     }
 
-    function renderKPIs(paid) {
-      const now = Date.now();
-      const todayStart = CL_UTILS.startOfDay(new Date()).getTime();
-      const dNow = new Date();
-      const monthStart = new Date(dNow.getFullYear(), dNow.getMonth(), 1).getTime();
+    function renderQueue() {
+      const activeAll = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
 
-      let meu12h = 0, meu12hQ = 0, g12h = 0, g12hQ = 0, hoje = 0, hojeQ = 0, mes = 0, mesQ = 0;
-      const lubCount = {};
-      const chefeMonth = {};
+      document.getElementById('qf-all').textContent = activeAll.length;
+      document.getElementById('qf-wait').textContent = activeAll.filter(r => r.status === 'AGUARDANDO_LAVAGEM').length;
+      document.getElementById('qf-wash').textContent = activeAll.filter(r => r.status === 'LAVANDO').length;
+      document.getElementById('qf-pay').textContent = activeAll.filter(r => r.status === 'AGUARDANDO_PAGAMENTO').length;
 
-      paid.forEach(r => {
-        const t = new Date(r.paidAt || r.date).getTime();
-        const v = Number(r.valor) || 0;
-        if (now - t <= CL_CONFIG.MS_12H) {
-          g12h += v; g12hQ++;
-          if (r.responsavel === STATE.user.nome) { meu12h += v; meu12hQ++; }
-        }
-        if (t >= todayStart) { hoje += v; hojeQ++; }
-        if (t >= monthStart) {
-          mes += v; mesQ++;
-          const caixaNames = STATE.cadastros.filter(c => c.tipo === 'CAIXA').map(c => c.nome.toUpperCase());
-          const rawResp = (r.responsavel || '').trim();
-          const ch = (!rawResp || caixaNames.includes(rawResp.toUpperCase())) ? 'Sem chefe definido' : rawResp;
-          chefeMonth[ch] = (chefeMonth[ch] || 0) + v;
-          if ((r.servico === 'LUBRIFICACAO' || r.servico === 'AMBOS') && r.lubrificador) {
-            lubCount[r.lubrificador] = (lubCount[r.lubrificador] || 0) + 1;
-          }
-        }
+      const filteredQueue = STATE.queueFilter === 'ALL' ? activeAll : activeAll.filter(r => r.status === STATE.queueFilter);
+
+      document.getElementById('fila-count-badge').textContent = activeAll.length;
+      document.getElementById('badge-wait-desktop').textContent = activeAll.length;
+      document.getElementById('wait-total-badge').textContent = `${activeAll.length} ativos`;
+      const mobBadge = document.getElementById('badge-wait-mobile');
+      mobBadge.textContent = activeAll.length;
+      mobBadge.classList.toggle('hidden', activeAll.length === 0);
+
+      document.getElementById('fila-preview-list').innerHTML = filteredQueue.length
+        ? filteredQueue.map(renderWaitItem).join('')
+        : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo nesta etapa.</div>';
+      document.getElementById('wait-full-list').innerHTML = activeAll.length
+        ? activeAll.map(renderWaitItem).join('')
+        : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo na fila no momento.</div>';
+
+      CL_UI.bindAdvanceButtons({ getUrl: () => STATE.cfg.url, onUpdated: () => syncData(false) });
+
+      document.querySelectorAll('.btn-edit-q').forEach(btn => {
+        btn.onclick = () => {
+          const rec = STATE.records.find(x => String(x.id) === String(btn.dataset.editId));
+          if (rec) editUI.open(rec);
+        };
+      });
+      document.querySelectorAll('.btn-pay').forEach(btn => {
+        btn.onclick = () => confirmPay(btn.dataset.payId, btn.dataset.payPlate, Number(btn.dataset.payVal));
       });
 
-      document.getElementById('kpi-meu-12h').textContent = CL_UTILS.formatBRL(meu12h);
-      document.getElementById('kpi-meu-12h-qtd').textContent = `${meu12hQ} serviços`;
-      document.getElementById('kpi-geral-12h').textContent = CL_UTILS.formatBRL(g12h);
-      document.getElementById('kpi-geral-12h-qtd').textContent = `${g12hQ} serviços`;
-      document.getElementById('kpi-hoje').textContent = CL_UTILS.formatBRL(hoje);
-      document.getElementById('kpi-hoje-qtd').textContent = `${hojeQ} serviços`;
-      document.getElementById('kpi-mes').textContent = CL_UTILS.formatBRL(mes);
-      document.getElementById('kpi-mes-qtd').textContent = `${mesQ} serviços`;
+      if (window.lucide) lucide.createIcons();
+    }
 
-      const lubEntries = Object.entries(lubCount).sort((a, b) => b[1] - a[1]);
+    function renderKPIs(paid) {
+      const k = CL_UI.computeKpis(paid, STATE.cadastros, STATE.user ? STATE.user.nome : '');
+
+      document.getElementById('kpi-meu-12h').textContent = CL_UTILS.formatBRL(k.meu12h);
+      document.getElementById('kpi-meu-12h-qtd').textContent = `${k.meu12hQ} serviços`;
+      document.getElementById('kpi-geral-12h').textContent = CL_UTILS.formatBRL(k.g12h);
+      document.getElementById('kpi-geral-12h-qtd').textContent = `${k.g12hQ} serviços`;
+      document.getElementById('kpi-hoje').textContent = CL_UTILS.formatBRL(k.hoje);
+      document.getElementById('kpi-hoje-qtd').textContent = `${k.hojeQ} serviços`;
+      document.getElementById('kpi-mes').textContent = CL_UTILS.formatBRL(k.mes);
+      document.getElementById('kpi-mes-qtd').textContent = `${k.mesQ} serviços`;
+
+      const lubEntries = Object.entries(k.lubCount).sort((a, b) => b[1] - a[1]);
       document.getElementById('lub-month-list').innerHTML = lubEntries.length
         ? lubEntries.map(([n, q]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium text-slate-700">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-sky-700">${q} lub.</span></div>`).join('')
         : '<p class="text-slate-400">Nenhuma lubrificação registrada neste mês.</p>';
 
-      const chEntries = Object.entries(chefeMonth).sort((a, b) => b[1] - a[1]);
+      const chEntries = Object.entries(k.chefeMonth).sort((a, b) => b[1] - a[1]);
       document.getElementById('chefe-month-list').innerHTML = chEntries.length
         ? chEntries.map(([n, v]) => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span class="font-medium text-slate-700">${CL_UTILS.escapeHtml(n)}</span><span class="font-bold text-emerald-700">${CL_UTILS.formatBRL(v)}</span></div>`).join('')
         : '<p class="text-slate-400">Nenhum pagamento registrado neste mês.</p>';
     }
 
-    function renderHistorico(paid) {
-      const q = document.getElementById('hist-search').value.trim().toUpperCase();
+    function renderHistorico() {
+      const wrap = document.getElementById('hist-load-all-wrap');
+      if (STATE.hasMoreHistory && STATE.hiddenOlderCount > 0) {
+        document.getElementById('hist-load-all-text').textContent =
+          `Mostrando os últimos ${STATE.historyWindowDays} dias (+${STATE.hiddenOlderCount} registros antigos).`;
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+
+      const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
+      const q = document.getElementById('hist-search').value.trim();
       const svc = document.getElementById('hist-filter-svc').value;
+      const { from, to } = dateFilterUI.getRange();
       const filtered = paid.filter(r => {
         if (svc && r.servico !== svc) return false;
-        if (!q) return true;
-        return r.plate.includes(q)
-          || (r.responsavel || '').toUpperCase().includes(q)
-          || (r.lubrificador || '').toUpperCase().includes(q)
-          || (r.pagoPor || '').toUpperCase().includes(q);
+        if (!CL_UTILS.matchesDateRange(r.paidAt || r.date, from, to)) return false;
+        return CL_UTILS.matchesSearch(r, q);
       });
+
+      const totalVal = filtered.reduce((s, r) => s + (Number(r.valor) || 0), 0);
+      const lavQ = filtered.filter(r => r.servico === 'LAVACAO').length;
+      const lubQ = filtered.filter(r => r.servico === 'LUBRIFICACAO').length;
+      const ambQ = filtered.filter(r => r.servico === 'AMBOS').length;
+      const summaryEl = document.getElementById('hist-summary-bar');
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
+            <strong class="text-white">${filtered.length} ${filtered.length === 1 ? 'serviço' : 'serviços'}</strong>
+            <span>Lavação: <strong class="text-emerald-300">${lavQ}</strong></span>
+            <span>Lub.: <strong class="text-sky-300">${lubQ}</strong></span>
+            <span>Os dois: <strong class="text-violet-300">${ambQ}</strong></span>
+          </div>
+          <div class="font-extrabold text-emerald-300 text-sm">Total: ${CL_UTILS.formatBRL(totalVal)}</div>`;
+      }
 
       const cardsEl = document.getElementById('hist-cards-mobile');
       const tbodyEl = document.getElementById('hist-table-body');
@@ -1062,94 +1018,31 @@
           </tr>`;
       }).join('');
     }
-    document.getElementById('hist-search').addEventListener('input', () => renderAll());
-    document.getElementById('hist-filter-svc').addEventListener('change', () => renderAll());
 
     function renderAll() {
-      const activeAll = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
       const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
-
-      const qWait = activeAll.filter(r => r.status === 'AGUARDANDO_LAVAGEM').length;
-      const qWash = activeAll.filter(r => r.status === 'LAVANDO').length;
-      const qPay = activeAll.filter(r => r.status === 'AGUARDANDO_PAGAMENTO').length;
-
-      document.getElementById('qf-all').textContent = activeAll.length;
-      document.getElementById('qf-wait').textContent = qWait;
-      document.getElementById('qf-wash').textContent = qWash;
-      document.getElementById('qf-pay').textContent = qPay;
-
-      const filteredQueue = STATE.queueFilter === 'ALL' ? activeAll : activeAll.filter(r => r.status === STATE.queueFilter);
-
-      document.getElementById('fila-count-badge').textContent = activeAll.length;
-      document.getElementById('badge-wait-desktop').textContent = activeAll.length;
-      document.getElementById('wait-total-badge').textContent = `${activeAll.length} ativos`;
-      const mobBadge = document.getElementById('badge-wait-mobile');
-      mobBadge.textContent = activeAll.length;
-      mobBadge.classList.toggle('hidden', activeAll.length === 0);
-
-      document.getElementById('fila-preview-list').innerHTML = filteredQueue.length
-        ? filteredQueue.map(renderWaitItem).join('')
-        : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo nesta etapa.</div>';
-      document.getElementById('wait-full-list').innerHTML = activeAll.length
-        ? activeAll.map(renderWaitItem).join('')
-        : '<div class="p-6 text-center text-xs text-slate-400">Nenhum veículo na fila no momento.</div>';
-
-      document.querySelectorAll('.btn-adv').forEach(btn => {
-        btn.onclick = () => advanceStatus(btn.dataset.advId, btn.dataset.advNext);
-      });
-      document.querySelectorAll('.btn-pay').forEach(btn => {
-        btn.onclick = () => confirmPay(btn.dataset.payId, btn.dataset.payPlate, Number(btn.dataset.payVal));
-      });
-
+      renderQueue();
       renderKPIs(paid);
-      renderHistorico(paid);
-      if (window.lucide) lucide.createIcons();
+      renderHistorico();
+      nfUI.render();
     }
 
-    function checkVale() {
-      const plate = CL_UTILS.normalizePlate(document.getElementById('lookup-plate').value);
-      const resEl = document.getElementById('lookup-result');
-      if (plate.length < 7) {
-        resEl.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold';
-        resEl.textContent = 'Digite uma placa completa para consultar.';
-        resEl.classList.remove('hidden');
-        return;
+    const dateFilterUI = CL_UI.initDateFilter({
+      onChange: renderHistorico,
+      onMaybeNeedAll(fromYmd) {
+        if (!STATE.hasMoreHistory || STATE.loadAllHistory || !navigator.onLine) return;
+        const [y, m, d] = fromYmd.split('-').map(Number);
+        const cutoff = Date.now() - STATE.historyWindowDays * 86400000;
+        if (new Date(y, m - 1, d).getTime() < cutoff) {
+          syncData(false, true);
+        }
       }
-      const matches = STATE.records.filter(r => r.plate === plate);
-      const lastPaid = matches.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))[0];
-      const pending = matches.find(r => CL_UTILS.isActiveInQueue(r.status));
-
-      if (lastPaid && CL_UTILS.isEligible(lastPaid, STATE.cfg.validityDays)) {
-        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
-        resEl.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1';
-        resEl.innerHTML = `<p class="text-sm font-extrabold">VALE BANHO LIBERADO</p><p class="text-xs">Último pagamento: <strong>${CL_UTILS.formatDateTimeBR(lastPaid.paidAt || lastPaid.date)}</strong> (${CL_UTILS.formatElapsedLabel(days)}).</p>`;
-      } else if (pending) {
-        resEl.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1';
-        resEl.innerHTML = `<p class="text-sm font-extrabold">EM ANDAMENTO (${CL_UTILS.getStatusLabel(pending.status).toUpperCase()})</p><p class="text-xs">Esta placa está na fila (${CL_UTILS.getServiceLabel(pending.servico)}). O vale é liberado após o pagamento.</p>`;
-      } else if (lastPaid) {
-        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
-        resEl.className = 'p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1';
-        resEl.innerHTML = `<p class="text-sm font-extrabold">VALE BANHO EXPIRADO</p><p class="text-xs">Último pagamento há ${days} dias (prazo máximo: ${STATE.cfg.validityDays} dias).</p>`;
-      } else {
-        resEl.className = 'p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 space-y-1';
-        resEl.innerHTML = `<p class="text-sm font-bold">Placa não encontrada</p><p class="text-xs">Nenhum serviço pago registrado para ${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(plate))}.</p>`;
-      }
-      resEl.classList.remove('hidden');
-    }
-    document.getElementById('lookup-btn').onclick = checkVale;
-    document.getElementById('lookup-plate').addEventListener('keydown', e => {
-      if (e.key === 'Enter') checkVale();
     });
 
-    const saved = CL_CONFIG.loadSession();
-    if (saved && saved.tipo === 'CHEFE' && CL_CONFIG.loadToken()) {
-      STATE.user = saved;
-      enterApp();
-    } else {
-      renderLogin();
-    }
-    syncData(false);
-    setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    document.getElementById('hist-search').addEventListener('input', CL_UTILS.debounce(renderHistorico, 120));
+    document.getElementById('hist-filter-svc').addEventListener('change', renderHistorico);
+
+    // FECHAR TURNO / PASSAGEM DE PENDÊNCIAS
     function getMyShiftPending() {
       if (!STATE.user) return [];
       return STATE.records.filter(r =>
@@ -1174,6 +1067,9 @@
       }
       return msg;
     }
+
+    const closeShiftModal = () => document.getElementById('shift-modal').classList.add('hidden');
+    CL_UI.bindModalDismiss('shift-modal', closeShiftModal);
 
     function openShiftModal() {
       const now = Date.now();
@@ -1217,13 +1113,13 @@
     }
 
     document.getElementById('btn-close-shift').onclick = openShiftModal;
-    document.getElementById('shift-close').onclick = () => document.getElementById('shift-modal').classList.add('hidden');
+    document.getElementById('shift-close').onclick = closeShiftModal;
     document.getElementById('shift-copy-btn').onclick = async () => {
       await CL_UTILS.copyText(getShiftSummaryText());
       CL_UTILS.showToast('Resumo do turno copiado!', 'success');
     };
     document.getElementById('shift-exit-btn').onclick = () => {
-      document.getElementById('shift-modal').classList.add('hidden');
+      closeShiftModal();
       document.getElementById('btn-logout').click();
     };
     document.getElementById('shift-transfer-btn').onclick = async () => {
@@ -1237,7 +1133,7 @@
       btn.disabled = true; btn.textContent = 'Transferindo...';
       try {
         const res = await CL_API.transferPending(STATE.cfg.url, nextChefe, pendIds);
-        document.getElementById('shift-modal').classList.add('hidden');
+        closeShiftModal();
         CL_UTILS.showToast(
           res && res.queued
             ? `Passagem salva offline para ${nextChefe}!`
@@ -1252,210 +1148,24 @@
       }
     };
 
-    const closePinModal = () => {
-      document.getElementById('pin-modal').classList.add('hidden');
-      document.getElementById('pin-form').reset();
-      document.getElementById('pin-error').classList.add('hidden');
-    };
-    document.getElementById('btn-change-pin').onclick = () => {
-      document.getElementById('pin-modal').classList.remove('hidden');
-      document.getElementById('pin-old').focus();
-      if (window.lucide) lucide.createIcons();
-    };
-    document.getElementById('pin-close').onclick = closePinModal;
-    document.getElementById('pin-cancel').onclick = closePinModal;
-    document.getElementById('pin-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const errEl = document.getElementById('pin-error');
-      const oldPin = document.getElementById('pin-old').value.trim();
-      const newPin = document.getElementById('pin-new').value.trim();
-      const confPin = document.getElementById('pin-confirm').value.trim();
-      errEl.classList.add('hidden');
-      if (newPin.length < 4) {
-        errEl.textContent = 'A nova senha deve ter pelo menos 4 dígitos.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      if (newPin !== confPin) {
-        errEl.textContent = 'As senhas novas não coincidem.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      const btn = document.getElementById('pin-save-btn');
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      try {
-        await CL_API.changeMyPin(STATE.cfg.url, oldPin, newPin);
-        closePinModal();
-        CL_UTILS.showToast('Senha alterada com sucesso!', 'success');
-      } catch (err) {
-        errEl.textContent = err.message || 'Erro ao alterar senha.';
-        errEl.classList.remove('hidden');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Salvar senha';
-      }
-    });
-
-    const NF_SELECTED = new Set();
-
-    function getNfSelectedRecords() {
-      return STATE.records.filter(r => NF_SELECTED.has(String(r.id)))
-        .sort((a, b) => new Date(a.paidAt || a.date) - new Date(b.paidAt || b.date));
+    const saved = CL_CONFIG.loadSession();
+    if (saved && saved.tipo === 'CHEFE' && CL_CONFIG.loadToken()) {
+      STATE.user = saved;
+      enterApp();
+    } else {
+      renderLogin();
     }
-
-    function updateNfOutput() {
-      const sel = getNfSelectedRecords();
-      const outEl = document.getElementById('nf-output');
-      const cntEl = document.getElementById('nf-sel-count');
-      if (!outEl || !cntEl) return;
-      cntEl.textContent = sel.length;
-      outEl.value = sel.length ? CL_UTILS.buildInvoiceText(sel, false) : '';
-    }
-
-    function renderNfList() {
-      const listEl = document.getElementById('nf-list');
-      const searchEl = document.getElementById('nf-search');
-      if (!listEl || !searchEl) return;
-      const q = searchEl.value.trim().toUpperCase();
-      const sorted = STATE.records.slice()
-        .sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))
-        .filter(r => !q || r.plate.includes(q) || (r.obs || '').toUpperCase().includes(q));
-      if (!sorted.length) {
-        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Nenhum serviço encontrado.</div>';
-        updateNfOutput();
-        return;
-      }
-      listEl.innerHTML = sorted.slice(0, 120).map(r => {
-        const checked = NF_SELECTED.has(String(r.id));
-        return `
-          <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 ${checked ? 'bg-emerald-50/70' : ''}">
-            <div class="flex items-center gap-3 min-w-0">
-              <input type="checkbox" data-nf-id="${CL_UTILS.escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="nf-chk w-4 h-4 accent-emerald-600 shrink-0">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-plate font-bold text-xs px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
-                  ${CL_UTILS.getServiceBadgeHtml(r.servico)}
-                  ${CL_UTILS.getStatusBadgeHtml(r.status)}
-                </div>
-                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}</p>
-              </div>
-            </div>
-            <span class="text-xs font-extrabold text-slate-900 shrink-0">${CL_UTILS.formatBRL(r.valor)}</span>
-          </label>`;
-      }).join('');
-      listEl.querySelectorAll('.nf-chk').forEach(chk => {
-        chk.onchange = () => {
-          if (chk.checked) NF_SELECTED.add(String(chk.dataset.nfId));
-          else NF_SELECTED.delete(String(chk.dataset.nfId));
-          renderNfList();
-        };
-      });
-      updateNfOutput();
-    }
-
-    document.getElementById('nf-search').addEventListener('input', renderNfList);
-    document.getElementById('nf-clear-sel').onclick = () => { NF_SELECTED.clear(); renderNfList(); };
-    document.getElementById('nf-copy-full').onclick = async () => {
-      const sel = getNfSelectedRecords();
-      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
-      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, false));
-      CL_UTILS.showToast('Descrição copiada!', 'success');
-    };
-    document.getElementById('nf-copy-line').onclick = async () => {
-      const sel = getNfSelectedRecords();
-      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
-      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, true));
-      CL_UTILS.showToast('Resumo em 1 linha copiado!', 'success');
-    };
-
-    const _origRenderAll = renderAll;
-    renderAll = function() {
-      _origRenderAll();
-      renderNfList();
-    };
-
-    function openEditModal(rec) {
-      document.getElementById('edit-id').value = rec.id;
-      document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
-      document.getElementById('edit-plate').value = rec.plate;
-      document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
-      document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
-      document.getElementById('edit-obs').value = rec.obs || '';
-
-      const respSel = document.getElementById('edit-resp');
-      const chefesList = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
-      respSel.innerHTML = '<option value="">— Sem chefe —</option>' +
-        chefesList.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
-      if (rec.responsavel && !chefesList.some(c => c.nome === rec.responsavel)) {
-        respSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.responsavel)}">${CL_UTILS.escapeHtml(rec.responsavel)}</option>`;
-      }
-      respSel.value = rec.responsavel || '';
-
-      const lubSel = document.getElementById('edit-lub');
-      const lubsList = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
-      lubSel.innerHTML = '<option value="">— Nenhum —</option>' +
-        lubsList.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
-      if (rec.lubrificador && !lubsList.some(l => l.nome === rec.lubrificador)) {
-        lubSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.lubrificador)}">${CL_UTILS.escapeHtml(rec.lubrificador)}</option>`;
-      }
-      lubSel.value = rec.lubrificador || '';
-
-      document.getElementById('edit-modal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-    const closeEditModal = () => document.getElementById('edit-modal').classList.add('hidden');
-    document.getElementById('edit-close').onclick = closeEditModal;
-    document.getElementById('edit-cancel').onclick = closeEditModal;
-    document.getElementById('edit-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const id = document.getElementById('edit-id').value;
-      const plate = CL_UTILS.normalizePlate(document.getElementById('edit-plate').value);
-      const valor = CL_UTILS.parseBRL(document.getElementById('edit-valor').value);
-      if (plate.length < 7) { CL_UTILS.showToast('Digite uma placa válida.', 'error'); return; }
-      if (valor <= 0) { CL_UTILS.showToast('Informe um valor válido.', 'error'); return; }
-      const btn = document.getElementById('edit-save-btn');
-      btn.disabled = true; btn.textContent = 'Salvando...';
-      try {
-        const res = await CL_API.editRecord(STATE.cfg.url, {
-          id,
-          plate,
-          valor,
-          servico: document.getElementById('edit-servico').value,
-          status: document.getElementById('edit-status').value,
-          responsavel: document.getElementById('edit-resp').value,
-          lubrificador: document.getElementById('edit-lub').value,
-          obs: document.getElementById('edit-obs').value.trim()
-        });
-        closeEditModal();
-        CL_UTILS.showToast(res && res.queued ? 'Edição salva offline (pendente sincronizar).' : 'Lançamento atualizado!', res && res.queued ? 'amber' : 'success');
-        await syncData(false);
-      } catch (err) {
-        CL_UTILS.showToast('Erro: ' + err.message, 'error');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Salvar alterações';
-      }
-    });
-
-    function bindQueueEditButtons() {
-      document.querySelectorAll('.btn-edit-q').forEach(btn => {
-        btn.onclick = () => {
-          const rec = STATE.records.find(x => String(x.id) === String(btn.dataset.editId));
-          if (rec) openEditModal(rec);
-        };
-      });
-    }
-
-    const _origRenderAllForEdit = renderAll;
-    renderAll = function() {
-      _origRenderAllForEdit();
-      bindQueueEditButtons();
-    };
+    syncData(false);
+    CL_UI.startSmartPolling(() => { if (STATE.user) return syncData(false); }, 30000);
 
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
       syncData(false);
     });
     window.addEventListener('offline', () => {
-      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, CL_API.getPendingCount());
+      const pend = CL_API.getPendingCount();
+      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, pend);
+      CL_UI.updateSyncIndicator('offline', { pendingCount: pend });
     });
   </script>
 </body>
