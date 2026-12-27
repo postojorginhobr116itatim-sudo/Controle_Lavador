@@ -50,83 +50,16 @@ window.CL_UTILS = {
     return /^[A-Z]{3}\d{4}$/.test(c) ? c.slice(0, 3) + '-' + c.slice(3) : c;
   },
 
-  matchesSearch(rec, rawQuery) {
-    const q = String(rawQuery || '').trim().toUpperCase();
-    if (!q) return true;
-    const qPlate = this.normalizePlate(q);
-    if (qPlate && String(rec.plate || '').includes(qPlate)) return true;
-    return (rec.responsavel || '').toUpperCase().includes(q)
-      || (rec.pagoPor || '').toUpperCase().includes(q)
-      || (rec.lubrificador || '').toUpperCase().includes(q)
-      || (rec.obs || '').toUpperCase().includes(q);
-  },
-
-  toLocalDateInputValue(date) {
-    const d = date instanceof Date ? date : new Date(date);
-    const pad = n => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  },
-
-  matchesDateRange(iso, fromYmd, toYmd) {
-    if (!fromYmd && !toYmd) return true;
-    if (!iso) return false;
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return false;
-    const ts = d.getTime();
-    if (fromYmd) {
-      const [y, m, day] = fromYmd.split('-').map(Number);
-      const start = new Date(y, m - 1, day, 0, 0, 0, 0).getTime();
-      if (ts < start) return false;
-    }
-    if (toYmd) {
-      const [y, m, day] = toYmd.split('-').map(Number);
-      const end = new Date(y, m - 1, day, 23, 59, 59, 999).getTime();
-      if (ts > end) return false;
-    }
-    return true;
-  },
-
   detectPlateType(c) {
     if (/^[A-Z]{3}\d[A-Z]\d{2}$/.test(c)) return 'Mercosul';
     if (/^[A-Z]{3}\d{4}$/.test(c)) return 'Antigo';
     return '';
   },
 
-  /**
-   * Aceita tanto formato brasileiro ("1.250,50", "150,50") quanto teclado decimal com ponto ("150.50", "150.5").
-   */
   parseBRL(str) {
-    let clean = String(str || '').replace(/[^\d.,]/g, '');
-    if (!clean) return 0;
-
-    const hasComma = clean.includes(',');
-    const hasDot = clean.includes('.');
-
-    if (hasComma && hasDot) {
-      // Último separador encontrado é o decimal (ex: "1.250,50" -> ',', "1,250.50" -> '.')
-      if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
-        clean = clean.replace(/\./g, '').replace(',', '.');
-      } else {
-        clean = clean.replace(/,/g, '');
-      }
-    } else if (hasComma) {
-      const parts = clean.split(',');
-      clean = parts.length > 2
-        ? parts.slice(0, -1).join('') + '.' + parts[parts.length - 1]
-        : clean.replace(',', '.');
-    } else if (hasDot) {
-      const parts = clean.split('.');
-      // Um único ponto com 1 ou 2 dígitos após ele (ex: "150.5" ou "150.50") -> decimal
-      if (parts.length === 2 && parts[1].length >= 1 && parts[1].length <= 2) {
-        clean = parts[0] + '.' + parts[1];
-      } else {
-        // Ex: "1.500" ou "1.500.000" -> separador de milhar
-        clean = clean.replace(/\./g, '');
-      }
-    }
-
+    const clean = String(str || '').replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
     const n = parseFloat(clean);
-    return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100;
+    return isNaN(n) || n < 0 ? 0 : n;
   },
 
   formatBRL(val) {
@@ -190,53 +123,16 @@ window.CL_UTILS = {
     return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Lavação</span>';
   },
 
-  /**
-   * Remove tags internas de auditoria ("Turno: A -> B", "Edit: Fulano") para uso em NF e edição limpa.
-   */
-  stripAuditTags(obs) {
-    return String(obs || '')
-      .split('|')
-      .map(p => p.trim())
-      .filter(p => p && !/^Turno:\s*/i.test(p) && !/^Edit:\s*/i.test(p))
-      .join(' | ')
-      .trim();
-  },
-
-  /**
-   * Extrai apenas as tags internas de auditoria para preservá-las ao editar.
-   */
-  extractAuditTags(obs) {
-    return String(obs || '')
-      .split('|')
-      .map(p => p.trim())
-      .filter(p => /^Turno:\s*/i.test(p) || /^Edit:\s*/i.test(p));
-  },
-
   parseServiceBreakdown(rec) {
     const obs = String(rec.obs || '');
     const lavM = obs.match(/Lav:\s*R\$\s*([\d.,]+)/i);
     const lubM = obs.match(/Lub:\s*R\$\s*([\d.,]+)/i);
     const vLav = lavM ? this.parseBRL(lavM[1]) : 0;
     const vLub = lubM ? this.parseBRL(lubM[1]) : 0;
-    const withoutBreakdown = obs
+    const cleanObs = obs
       .replace(/Lav:\s*R\$\s*[\d.,]+\s*\|\s*Lub:\s*R\$\s*[\d.,]+(\s*—\s*)?/i, '')
       .trim();
-    const cleanObs = this.stripAuditTags(withoutBreakdown);
     return { vLav, vLub, cleanObs };
-  },
-
-  buildObsWithBreakdown(service, vLav, vLub, userObs, auditTags = []) {
-    const cleanUser = this.stripAuditTags(
-      String(userObs || '').replace(/Lav:\s*R\$\s*[\d.,]+\s*\|\s*Lub:\s*R\$\s*[\d.,]+(\s*—\s*)?/i, '').trim()
-    );
-    let main = cleanUser;
-    if (String(service || '').toUpperCase() === 'AMBOS' && (vLav > 0 || vLub > 0)) {
-      const breakdown = `Lav: ${this.formatBRL(vLav)} | Lub: ${this.formatBRL(vLub)}`;
-      main = cleanUser ? `${breakdown} — ${cleanUser}` : breakdown;
-    }
-    const tags = Array.isArray(auditTags) ? auditTags.filter(Boolean) : [];
-    if (!tags.length) return main;
-    return main ? `${main} | ${tags.join(' | ')}` : tags.join(' | ');
   },
 
   buildInvoiceText(recs, oneLine = false) {
@@ -256,9 +152,7 @@ window.CL_UTILS = {
       const { vLav, vLub, cleanObs } = this.parseServiceBreakdown(r);
 
       if (svc === 'AMBOS') {
-        // Só usa breakdown detalhado se bater com o valor total (evita divergência em dados legados)
-        const breakdownMatches = (vLav > 0 || vLub > 0) && Math.abs((vLav + vLub) - val) < 0.02;
-        if (breakdownMatches) {
+        if (vLav > 0 || vLub > 0) {
           lines.push(`- Lavação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLav)}`);
           lines.push(`- Lubrificação (placa ${plate}${dt ? ' - ' + dt : ''}): ${this.formatBRL(vLub)}`);
           oneLineParts.push(`Lavação ${this.formatBRL(vLav)} + Lubrificação ${this.formatBRL(vLub)} (placa ${plate})`);
@@ -284,54 +178,107 @@ window.CL_UTILS = {
     return `DESCRIÇÃO DOS SERVIÇOS:\n${lines.join('\n')}\n\nVALOR TOTAL: ${this.formatBRL(total)}`;
   },
 
+  PAYMENT_METHODS: ['Pix', 'Débito', 'Crédito', 'Espécie'],
+
+  DEFAULT_RECEIPT_CONFIG: {
+    nomePosto: 'POSTOS JORGINHO',
+    cnpj: '',
+    endereco: 'Itatim - BA',
+    telefone: '',
+    titulo: 'COMPROVANTE NÃO FISCAL',
+    rodape: 'Obrigado pela preferência! Guarde este comprovante para Vale Banho.',
+    largura: '80mm'
+  },
+
+  loadReceiptConfig(cadastros) {
+    const item = (cadastros || []).find(c => c.tipo === 'CONFIG_CUPOM');
+    if (item && item.pin) {
+      try {
+        const parsed = JSON.parse(item.pin);
+        return Object.assign({}, this.DEFAULT_RECEIPT_CONFIG, parsed);
+      } catch (e) {}
+    }
+    try {
+      const raw = localStorage.getItem('controle_lavacoes_cupom_v1');
+      if (raw) return Object.assign({}, this.DEFAULT_RECEIPT_CONFIG, JSON.parse(raw));
+    } catch (e) {}
+    return Object.assign({}, this.DEFAULT_RECEIPT_CONFIG);
+  },
+
+  saveLocalReceiptConfig(cfg) {
+    try { localStorage.setItem('controle_lavacoes_cupom_v1', JSON.stringify(cfg)); } catch (e) {}
+  },
+
+  buildReceiptHtml(rec, cfg) {
+    const c = Object.assign({}, this.DEFAULT_RECEIPT_CONFIG, cfg || {});
+    const plate = this.formatPlateDisplay(rec.plate);
+    const val = Number(rec.valor) || 0;
+    const svc = String(rec.servico || 'LAVACAO').toUpperCase();
+    const { vLav, vLub, cleanObs } = this.parseServiceBreakdown(rec);
+    const dtStr = this.formatDateTimeBR(rec.paidAt || rec.date);
+    const wCls = c.largura === '58mm' ? 'w-58mm' : 'w-80mm';
+
+    let itemsHtml = '';
+    if (svc === 'AMBOS' && (vLav > 0 || vLub > 0)) {
+      itemsHtml =
+        `<div style="display:flex;justify-content:space-between;"><span>LAVAÇÃO</span><span>${this.formatBRL(vLav)}</span></div>` +
+        `<div style="display:flex;justify-content:space-between;"><span>LUBRIFICAÇÃO</span><span>${this.formatBRL(vLub)}</span></div>`;
+    } else if (svc === 'AMBOS') {
+      itemsHtml = `<div style="display:flex;justify-content:space-between;"><span>LAVAÇÃO + LUB.</span><span>${this.formatBRL(val)}</span></div>`;
+    } else if (svc === 'LUBRIFICACAO') {
+      itemsHtml = `<div style="display:flex;justify-content:space-between;"><span>LUBRIFICAÇÃO</span><span>${this.formatBRL(val)}</span></div>`;
+    } else {
+      itemsHtml = `<div style="display:flex;justify-content:space-between;"><span>LAVAÇÃO</span><span>${this.formatBRL(val)}</span></div>`;
+    }
+
+    return `
+      <div class="receipt-paper ${wCls}">
+        <div style="text-align:center;">
+          <div style="font-weight:bold;font-size:1.15em;">${this.escapeHtml(c.nomePosto)}</div>
+          ${c.cnpj ? `<div>CNPJ: ${this.escapeHtml(c.cnpj)}</div>` : ''}
+          ${c.endereco ? `<div>${this.escapeHtml(c.endereco)}</div>` : ''}
+          ${c.telefone ? `<div>Tel: ${this.escapeHtml(c.telefone)}</div>` : ''}
+        </div>
+        <div class="receipt-sep"></div>
+        <div style="text-align:center;font-weight:bold;">${this.escapeHtml(c.titulo)}</div>
+        <div class="receipt-sep"></div>
+        <div><strong>Data:</strong> ${this.escapeHtml(dtStr)}</div>
+        <div><strong>Placa:</strong> ${this.escapeHtml(plate)}</div>
+        ${rec.pagoPor ? `<div><strong>Operador:</strong> ${this.escapeHtml(rec.pagoPor)}</div>` : ''}
+        ${rec.responsavel ? `<div><strong>Chefe Resp.:</strong> ${this.escapeHtml(rec.responsavel)}</div>` : ''}
+        ${rec.lubrificador ? `<div><strong>Lubrificador:</strong> ${this.escapeHtml(rec.lubrificador)}</div>` : ''}
+        <div class="receipt-sep"></div>
+        <div style="font-weight:bold;margin-bottom:4px;">SERVIÇOS</div>
+        ${itemsHtml}
+        ${cleanObs ? `<div style="margin-top:4px;font-size:0.9em;">Obs: ${this.escapeHtml(cleanObs)}</div>` : ''}
+        <div class="receipt-sep"></div>
+        <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:1.1em;">
+          <span>TOTAL</span><span>${this.formatBRL(val)}</span>
+        </div>
+        <div style="margin-top:4px;"><strong>Pagamento:</strong> ${this.escapeHtml(rec.formaPgto || 'Não informado')}</div>
+        <div class="receipt-sep"></div>
+        <div style="text-align:center;font-size:0.9em;white-space:pre-line;">${this.escapeHtml(c.rodape)}</div>
+      </div>`;
+  },
+
+  printReceipt(rec, cfg) {
+    let pc = document.getElementById('print-container');
+    if (!pc) {
+      pc = document.createElement('div');
+      pc.id = 'print-container';
+      document.body.appendChild(pc);
+    }
+    pc.innerHTML = this.buildReceiptHtml(rec, cfg);
+    setTimeout(() => window.print(), 80);
+  },
+
   getPriceSuggestions(cadastros, tipo) {
-    return (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
+    const list = (cadastros || []).filter(c => c.tipo === tipo).map(c => ({
       id: c.id,
       nome: c.nome,
       valor: this.parseBRL(c.pin)
     })).filter(p => p.valor > 0);
-  },
-
-  parseYouTubeEmbed(rawUrl) {
-    const str = String(rawUrl || '').trim();
-    if (!str) return null;
-    try {
-      const u = new URL(str.startsWith('http') ? str : ('https://' + str));
-      const host = u.hostname.replace(/^www\./, '').toLowerCase();
-      let id = '';
-      let isShorts = false;
-      if (host === 'youtu.be') {
-        id = u.pathname.replace(/^\//, '').split('/')[0];
-      } else if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
-        if (u.pathname === '/watch') {
-          id = u.searchParams.get('v') || '';
-        } else if (u.pathname.startsWith('/shorts/')) {
-          id = u.pathname.split('/')[2] || '';
-          isShorts = true;
-        } else if (u.pathname.startsWith('/embed/')) {
-          id = u.pathname.split('/')[2] || '';
-        } else if (u.pathname.startsWith('/live/')) {
-          id = u.pathname.split('/')[2] || '';
-        }
-      }
-      if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
-      return {
-        id,
-        isShorts,
-        embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`,
-        watchUrl: isShorts ? `https://youtube.com/shorts/${id}` : `https://youtu.be/${id}`
-      };
-    } catch (e) {
-      return null;
-    }
-  },
-
-  debounce(fn, delayMs = 150) {
-    let timer = null;
-    return function(...args) {
-      clearTimeout(timer);
-      timer = setTimeout(() => fn.apply(this, args), delayMs);
-    };
+    return list;
   },
 
   _toastTimer: null,
@@ -350,7 +297,7 @@ window.CL_UTILS = {
       (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : type === 'amber' ? 'bg-amber-600' : 'bg-slate-900');
     toast.classList.remove('hidden');
     clearTimeout(this._toastTimer);
-    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    this._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
   },
 
   downloadFile(content, filename, mime) {
@@ -373,7 +320,6 @@ window.CL_UTILS = {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
-    return Promise.resolve();
   },
 
   registerSW() {
