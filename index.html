@@ -10,11 +10,8 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="./css/tailwind.min.css">
+  <script src="./js/lucide.min.js"></script>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="min-h-screen flex flex-col bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 text-slate-900">
@@ -23,8 +20,8 @@
     <div class="w-full max-w-md fade-in">
 
       <div class="text-center mb-8">
-        <div class="inline-flex w-24 h-24 rounded-3xl bg-white p-1.5 items-center justify-center shadow-xl mb-4 overflow-hidden">
-          <img src="./icons/mascot.png" alt="Postos Jorginho" class="w-full h-full object-contain">
+        <div class="inline-flex w-28 h-28 rounded-3xl bg-slate-900 border-2 border-emerald-400/35 items-center justify-center shadow-2xl mb-4 overflow-hidden">
+          <img src="./icons/mascot.png" alt="Lavador de Caminhões" class="w-full h-full object-cover">
         </div>
         <h1 class="text-2xl font-extrabold text-white tracking-tight">Controle de Lavações</h1>
         <p class="text-sm text-slate-400 mt-1">Escolha seu perfil de acesso para continuar</p>
@@ -59,7 +56,14 @@
         <span>Planilha do Google ainda não conectada neste aparelho. Configure pelo <strong>Acesso Admin</strong>.</span>
       </div>
 
-      <div class="mt-8 text-center">
+      <div class="mt-5 text-center">
+        <button id="btn-install-pwa" type="button" class="hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Instalar na tela inicial</span>
+        </button>
+      </div>
+
+      <div class="mt-6 text-center">
         <a href="./admin.html" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition px-3 py-1.5 rounded-lg hover:bg-white/10">
           <i data-lucide="shield" class="w-3.5 h-3.5"></i>
           <span>Acesso Admin</span>
@@ -75,9 +79,11 @@
   <script src="./js/config.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>
+  <script src="./js/shared.js"></script>
   <script>
     if (window.lucide) lucide.createIcons();
     CL_UTILS.registerSW();
+    CL_UI.initInstallPrompt('btn-install-pwa');
     const cfg = CL_CONFIG.loadAppConfig();
     if (!CL_API.hasUrl(cfg)) {
       document.getElementById('sync-warning').classList.remove('hidden');

@@ -16,7 +16,17 @@ window.CL_API = {
   },
 
   saveCachedRecords(records) {
-    try { localStorage.setItem(this.CACHE_RECORDS_KEY, JSON.stringify(records || [])); } catch (e) {}
+    const list = Array.isArray(records) ? records : [];
+    try {
+      localStorage.setItem(this.CACHE_RECORDS_KEY, JSON.stringify(list));
+    } catch (e) {
+      // Se estourar cota do localStorage, mantém toda a fila ativa + 250 pagos mais recentes
+      try {
+        const active = list.filter(r => CL_UTILS.isActiveInQueue(r.status));
+        const recentPaid = list.filter(r => !CL_UTILS.isActiveInQueue(r.status)).slice(0, 250);
+        localStorage.setItem(this.CACHE_RECORDS_KEY, JSON.stringify(active.concat(recentPaid)));
+      } catch (e2) {}
+    }
   },
 
   loadOutbox() {
@@ -45,69 +55,11 @@ window.CL_API = {
     return outbox.length;
   },
 
-  applySingleToCache(payload) {
-    const records = this.loadCachedRecords();
-    const a = payload.action;
+  _applyPayloadToList(list, p) {
+    const a = p.action;
     if (a === 'add') {
-      if (!records.some(r => String(r.id) === String(payload.id))) {
-        records.unshift({
-          id: String(payload.id),
-          plate: CL_UTILS.normalizePlate(payload.plate),
-          date: payload.date || new Date().toISOString(),
-          obs: payload.obs || '',
-          valor: Number(payload.valor) || 0,
-          status: CL_UTILS.normalizeStatus(payload.status || 'AGUARDANDO_LAVAGEM'),
-          paidAt: payload.paidAt || '',
-          responsavel: String(payload.responsavel || '').trim(),
-          lubrificador: String(payload.lubrificador || '').trim(),
-          servico: String(payload.servico || 'LAVACAO').trim().toUpperCase(),
-          pagoPor: String(payload.pagoPor || '').trim(),
-          pendingSync: true
-        });
-      }
-    } else if (a === 'status') {
-      const r = records.find(x => String(x.id) === String(payload.id));
-      if (r) { r.status = CL_UTILS.normalizeStatus(payload.status); r.pendingSync = true; }
-    } else if (a === 'pay') {
-      const r = records.find(x => String(x.id) === String(payload.id));
-      if (r) { r.status = 'PAGO'; r.paidAt = payload.paidAt || new Date().toISOString(); r.pagoPor = String(payload.pagoPor || '').trim(); r.formaPgto = String(payload.formaPgto || '').trim(); r.pendingSync = true; }
-    } else if (a === 'edit') {
-      const r = records.find(x => String(x.id) === String(payload.id));
-      if (r) {
-        r.plate = CL_UTILS.normalizePlate(payload.plate);
-        r.valor = Number(payload.valor) || 0;
-        r.servico = String(payload.servico || 'LAVACAO').trim().toUpperCase();
-        r.status = CL_UTILS.normalizeStatus(payload.status);
-        r.responsavel = String(payload.responsavel || '').trim();
-        r.pagoPor = String(payload.pagoPor || '').trim();
-        r.lubrificador = String(payload.lubrificador || '').trim();
-        r.obs = String(payload.obs || '').trim();
-        r.pendingSync = true;
-      }
-    } else if (a === 'transfer_pending') {
-      const ids = Array.isArray(payload.recordIds) ? payload.recordIds.map(String) : [];
-      const next = String(payload.nextChefe || '').trim();
-      records.forEach(r => {
-        if (ids.includes(String(r.id)) && CL_UTILS.isActiveInQueue(r.status)) {
-          r.responsavel = next;
-          r.pendingSync = true;
-        }
-      });
-    } else if (a === 'delete') {
-      const idx = records.findIndex(x => String(x.id) === String(payload.id));
-      if (idx !== -1) records.splice(idx, 1);
-    }
-    this.saveCachedRecords(records);
-  },
-
-  applyOutboxOnTop(records) {
-    const outbox = this.loadOutbox();
-    if (!outbox.length) return records;
-    const copy = records.map(r => Object.assign({}, r));
-    outbox.forEach(item => {
-      const p = item.payload || {};
-      if (p.action === 'add' && !copy.some(r => String(r.id) === String(p.id))) {
-        copy.unshift({
+      if (!list.some(r => String(r.id) === String(p.id))) {
+        list.unshift({
           id: String(p.id),
           plate: CL_UTILS.normalizePlate(p.plate),
           date: p.date || new Date().toISOString(),
@@ -121,30 +73,57 @@ window.CL_API = {
           pagoPor: String(p.pagoPor || '').trim(),
           pendingSync: true
         });
-      } else if (p.action === 'status') {
-        const r = copy.find(x => String(x.id) === String(p.id));
-        if (r) { r.status = CL_UTILS.normalizeStatus(p.status); r.pendingSync = true; }
-      } else if (p.action === 'pay') {
-        const r = copy.find(x => String(x.id) === String(p.id));
-        if (r) { r.status = 'PAGO'; r.paidAt = p.paidAt || new Date().toISOString(); r.pagoPor = String(p.pagoPor || '').trim(); r.formaPgto = String(p.formaPgto || '').trim(); r.pendingSync = true; }
-      } else if (p.action === 'edit') {
-        const r = copy.find(x => String(x.id) === String(p.id));
-        if (r) {
-          r.plate = CL_UTILS.normalizePlate(p.plate);
-          r.valor = Number(p.valor) || 0;
-          r.servico = String(p.servico || 'LAVACAO').trim().toUpperCase();
-          r.status = CL_UTILS.normalizeStatus(p.status);
-          r.responsavel = String(p.responsavel || '').trim();
-          r.pagoPor = String(p.pagoPor || '').trim();
-          r.lubrificador = String(p.lubrificador || '').trim();
-          r.obs = String(p.obs || '').trim();
+      }
+    } else if (a === 'status') {
+      const r = list.find(x => String(x.id) === String(p.id));
+      if (r) { r.status = CL_UTILS.normalizeStatus(p.status); r.pendingSync = true; }
+    } else if (a === 'pay') {
+      const r = list.find(x => String(x.id) === String(p.id));
+      if (r) {
+        r.status = 'PAGO';
+        r.paidAt = p.paidAt || new Date().toISOString();
+        r.pagoPor = String(p.pagoPor || '').trim();
+        r.pendingSync = true;
+      }
+    } else if (a === 'edit') {
+      const r = list.find(x => String(x.id) === String(p.id));
+      if (r) {
+        r.plate = CL_UTILS.normalizePlate(p.plate);
+        r.valor = Number(p.valor) || 0;
+        r.servico = String(p.servico || 'LAVACAO').trim().toUpperCase();
+        if (p.status) r.status = CL_UTILS.normalizeStatus(p.status);
+        r.responsavel = String(p.responsavel || '').trim();
+        if (typeof p.pagoPor !== 'undefined') r.pagoPor = String(p.pagoPor || '').trim();
+        r.lubrificador = String(p.lubrificador || '').trim();
+        r.obs = String(p.obs || '').trim();
+        r.pendingSync = true;
+      }
+    } else if (a === 'transfer_pending') {
+      const ids = Array.isArray(p.recordIds) ? p.recordIds.map(String) : [];
+      const next = String(p.nextChefe || '').trim();
+      list.forEach(r => {
+        if (ids.includes(String(r.id)) && CL_UTILS.isActiveInQueue(r.status)) {
+          r.responsavel = next;
           r.pendingSync = true;
         }
-      } else if (p.action === 'delete') {
-        const idx = copy.findIndex(x => String(x.id) === String(p.id));
-        if (idx !== -1) copy.splice(idx, 1);
-      }
-    });
+      });
+    } else if (a === 'delete') {
+      const idx = list.findIndex(x => String(x.id) === String(p.id));
+      if (idx !== -1) list.splice(idx, 1);
+    }
+  },
+
+  applySingleToCache(payload) {
+    const records = this.loadCachedRecords();
+    this._applyPayloadToList(records, payload);
+    this.saveCachedRecords(records);
+  },
+
+  applyOutboxOnTop(records) {
+    const outbox = this.loadOutbox();
+    if (!outbox.length) return records;
+    const copy = records.map(r => Object.assign({}, r));
+    outbox.forEach(item => this._applyPayloadToList(copy, item.payload || {}));
     return copy;
   },
 
@@ -177,17 +156,27 @@ window.CL_API = {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!data || !data.ok) throw new Error('Resposta inválida');
-    if (Array.isArray(data.users)) return { apiVersion: Number(data.apiVersion) || 0, users: data.users };
-    if (Array.isArray(data.cadastros)) {
-      return { apiVersion: Number(data.apiVersion) || 0, users: data.cadastros.filter(c => c.tipo === 'CHEFE' || c.tipo === 'CAIXA').map(c => ({ id: c.id, tipo: c.tipo, nome: c.nome })) };
+    const config = data.config && typeof data.config === 'object' ? data.config : null;
+    const tutorials = Array.isArray(data.tutorials) ? data.tutorials : [];
+    if (Array.isArray(data.users)) {
+      return { apiVersion: Number(data.apiVersion) || 0, users: data.users, tutorials, config };
     }
-    return { apiVersion: Number(data.apiVersion) || 0, users: [] };
+    if (Array.isArray(data.cadastros)) {
+      return {
+        apiVersion: Number(data.apiVersion) || 0,
+        users: data.cadastros.filter(c => c.tipo === 'CHEFE' || c.tipo === 'CAIXA').map(c => ({ id: c.id, tipo: c.tipo, nome: c.nome })),
+        tutorials: data.cadastros.filter(c => /^TUTORIAL_/i.test(c.tipo) && c.pin),
+        config
+      };
+    }
+    return { apiVersion: Number(data.apiVersion) || 0, users: [], tutorials, config };
   },
 
-  async login(url, userId, pin) {
+  async login(url, userId, pin, options = {}) {
     const data = await this._sendRaw(url, { action: 'login', userId, pin });
-    CL_CONFIG.saveToken(data.token);
-    CL_CONFIG.saveSession(data.user);
+    const persist = Boolean(options.persist);
+    CL_CONFIG.saveToken(data.token, { persist, exp: data.exp });
+    CL_CONFIG.saveSession(data.user, { persist });
     return data;
   },
 
@@ -201,13 +190,14 @@ window.CL_API = {
 
   async flushOutbox(url) {
     const token = CL_CONFIG.loadToken();
-    if (this._flushing || !navigator.onLine || !token) return { synced: 0, remaining: this.getPendingCount() };
+    if (this._flushing || !navigator.onLine || !token) return { synced: 0, remaining: this.getPendingCount(), rejected: [] };
     const outbox = this.loadOutbox();
-    if (!outbox.length) return { synced: 0, remaining: 0 };
+    if (!outbox.length) return { synced: 0, remaining: 0, rejected: [] };
 
     this._flushing = true;
     let synced = 0;
     const remaining = [];
+    const rejected = [];
     try {
       for (let i = 0; i < outbox.length; i++) {
         const item = outbox[i];
@@ -219,38 +209,67 @@ window.CL_API = {
             remaining.push(...outbox.slice(i));
             break;
           }
-          if (err.isServerRejection) continue;
+          if (err.isServerRejection) {
+            rejected.push({
+              action: item.payload && item.payload.action,
+              plate: item.payload && item.payload.plate,
+              error: err.message
+            });
+            continue;
+          }
           remaining.push(...outbox.slice(i));
           break;
         }
       }
       this.saveOutbox(remaining);
-      return { synced, remaining: remaining.length };
+      return { synced, remaining: remaining.length, rejected };
     } finally {
       this._flushing = false;
     }
   },
 
-  async fetchAll(url) {
+  async _fetchListData(url, token, loadAll) {
+    try {
+      return await this._sendRaw(url, { action: 'list', token, all: Boolean(loadAll) });
+    } catch (err) {
+      // Compatibilidade caso o usuário ainda esteja com o Apps Script v7 (sem action 'list')
+      if (err.isServerRejection && !err.authRequired && /desconhecida/i.test(err.message || '')) {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}token=${encodeURIComponent(token)}&t=${Date.now()}`, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          const e2 = new Error((data && data.error) || 'Resposta inválida da planilha');
+          e2.isServerRejection = true;
+          e2.authRequired = Boolean(data && (data.authRequired || data.error === 'SESSION_EXPIRED'));
+          throw e2;
+        }
+        return data;
+      }
+      throw err;
+    }
+  },
+
+  async fetchAll(url, options = {}) {
+    const loadAll = Boolean(options.loadAll);
     const token = CL_CONFIG.loadToken();
     if (!token) {
-      return { apiVersion: 7, records: [], cadastros: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: 0 };
+      return { apiVersion: 8, records: [], cadastros: null, config: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: 0, rejectedOutbox: [] };
     }
     if (!navigator.onLine) {
-      return { apiVersion: 7, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0 };
+      return { apiVersion: 8, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, config: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0, rejectedOutbox: [] };
     }
 
     try {
       const flushRes = await this.flushOutbox(url);
-      const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}token=${encodeURIComponent(token)}&t=${Date.now()}`, { method: 'GET' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data || !data.ok) {
-        if (data && (data.authRequired || data.error === 'SESSION_EXPIRED')) {
-          return { apiVersion: Number(data.apiVersion) || 7, records: [], cadastros: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: 0 };
+      let data;
+      try {
+        data = await this._fetchListData(url, token, loadAll);
+      } catch (err) {
+        if (err.authRequired) {
+          return { apiVersion: 8, records: [], cadastros: null, config: null, authRequired: true, offline: false, pendingCount: this.getPendingCount(), syncedCount: flushRes.synced, rejectedOutbox: flushRes.rejected };
         }
-        throw new Error('Resposta inválida da planilha');
+        throw err;
       }
 
       const records = Array.isArray(data.records) ? data.records.map(r => {
@@ -267,7 +286,6 @@ window.CL_API = {
           lubrificador: String(r.lubrificador || '').trim(),
           servico: String(r.servico || (r.lubrificador ? 'AMBOS' : 'LAVACAO')).trim().toUpperCase(),
           pagoPor: String(r.pagoPor || '').trim(),
-          formaPgto: String(r.formaPgto || '').trim(),
           pendingSync: false
         };
       }) : [];
@@ -275,17 +293,23 @@ window.CL_API = {
       this.saveCachedRecords(records);
 
       const cadastros = Array.isArray(data.cadastros) ? data.cadastros : null;
+      const config = data.config && typeof data.config === 'object' ? data.config : null;
       return {
         apiVersion: Number(data.apiVersion) || 0,
         records: this.applyOutboxOnTop(records),
         cadastros,
+        config,
+        hasMoreHistory: Boolean(data.hasMoreHistory),
+        hiddenOlderCount: Number(data.hiddenOlderCount) || 0,
+        historyWindowDays: Number(data.historyWindowDays) || 90,
         offline: false,
         authRequired: false,
         pendingCount: this.getPendingCount(),
-        syncedCount: flushRes.synced
+        syncedCount: flushRes.synced,
+        rejectedOutbox: flushRes.rejected
       };
     } catch (err) {
-      return { apiVersion: 7, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0 };
+      return { apiVersion: 8, records: this.applyOutboxOnTop(this.loadCachedRecords()), cadastros: null, config: null, offline: true, pendingCount: this.getPendingCount(), syncedCount: 0, rejectedOutbox: [] };
     }
   },
 
@@ -310,18 +334,38 @@ window.CL_API = {
 
   addRecord(url, rec) { return this.post(url, Object.assign({ action: 'add' }, rec)); },
   updateStatus(url, id, status) { return this.post(url, { action: 'status', id, status }); },
-  confirmPayment(url, id, pagoPor, formaPgto) { return this.post(url, { action: 'pay', id, paidAt: new Date().toISOString(), pagoPor: String(pagoPor || ''), formaPgto: String(formaPgto || '') }); },
+  confirmPayment(url, id, pagoPor) { return this.post(url, { action: 'pay', id, paidAt: new Date().toISOString(), pagoPor: String(pagoPor || '') }); },
   editRecord(url, rec) { return this.post(url, Object.assign({ action: 'edit' }, rec)); },
   deleteRecord(url, id) { return this.post(url, { action: 'delete', id }); },
-  saveCadastros(url, cadastros) { return this.post(url, { action: 'cad_save', cadastros }); },
-  saveReceiptConfig(url, config) { return this.post(url, { action: 'save_receipt_config', config }); },
+
+  async saveCadastros(url, cadastros) {
+    const data = await this.post(url, { action: 'cad_save', cadastros });
+    if (data && data.token) {
+      const isPersisted = Boolean(localStorage.getItem(CL_CONFIG.TOKEN_KEY));
+      CL_CONFIG.saveToken(data.token, { persist: isPersisted, exp: data.exp });
+    }
+    return data;
+  },
+
+  async saveConfig(url, config) {
+    if (!navigator.onLine) throw new Error('Conecte-se à internet para salvar as configurações na planilha.');
+    const token = CL_CONFIG.loadToken();
+    return this._sendRaw(url, Object.assign({ action: 'config_save', token }, config));
+  },
+
   transferPending(url, nextChefe, recordIds) {
     return this.post(url, { action: 'transfer_pending', nextChefe, recordIds: Array.isArray(recordIds) ? recordIds : [] });
   },
+
   async changeMyPin(url, oldPin, newPin) {
     if (!navigator.onLine) throw new Error('Conecte-se à internet para alterar sua senha.');
     const token = CL_CONFIG.loadToken();
-    return this._sendRaw(url, { action: 'change_my_pin', token, oldPin, newPin });
+    const data = await this._sendRaw(url, { action: 'change_my_pin', token, oldPin, newPin });
+    if (data && data.token) {
+      const isPersisted = Boolean(localStorage.getItem(CL_CONFIG.TOKEN_KEY));
+      CL_CONFIG.saveToken(data.token, { persist: isPersisted, exp: data.exp });
+    }
+    return data;
   },
 
   updateOfflineBanner(el, isOffline, pendingCount) {
