@@ -8,8 +8,11 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./css/tailwind.min.css">
-  <script src="./js/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body class="min-h-screen flex flex-col">
@@ -49,11 +52,6 @@
       </p>
 
       <div id="login-sync-status" class="mt-4 text-center text-[11px] text-slate-400"></div>
-      <div class="mt-3 text-center">
-        <button id="btn-login-help" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-900">
-          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Como usar este aplicativo?
-        </button>
-      </div>
     </div>
   </div>
 
@@ -73,14 +71,6 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <button id="sync-status-pill" type="button" title="Clique para atualizar agora" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-slate-200 text-[11px] font-semibold transition cursor-pointer hover:bg-white/20">
-            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
-            <span id="sync-status-text" class="whitespace-nowrap">Conectando...</span>
-          </button>
-          <button id="btn-help" type="button" title="Como usar (vídeos e ajuda)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
-            <i data-lucide="help-circle" class="w-3.5 h-3.5 text-sky-300"></i>
-            <span class="hidden sm:inline">Ajuda</span>
-          </button>
           <button id="btn-change-pin" type="button" title="Alterar senha" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 transition">
             <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">Senha</span>
@@ -241,42 +231,15 @@
 
       <!-- ABA: HISTÓRICO (SEM COLUNA DE VALOR) -->
       <section id="tab-historico" class="hidden fade-in space-y-3">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 space-y-2.5">
-          <div class="flex flex-wrap gap-2 items-center">
-            <input id="hist-search" type="text" placeholder="Buscar placa (com ou sem hífen), responsável ou quem deu baixa..."
-              class="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
-            <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
-              <option value="">Todos serviços</option>
-              <option value="LAVACAO">Lavação</option>
-              <option value="LUBRIFICACAO">Lubrificação</option>
-              <option value="AMBOS">Lavação + Lub.</option>
-            </select>
-          </div>
-          <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-slate-100">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
-                <span>De:</span>
-                <input id="hist-date-from" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
-              </label>
-              <label class="flex items-center gap-1.5 text-slate-600 font-semibold">
-                <span>Até:</span>
-                <input id="hist-date-to" type="date" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800">
-              </label>
-              <button id="hist-date-clear" type="button" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold text-slate-600">Limpar</button>
-            </div>
-            <div class="flex items-center gap-1.5 overflow-x-auto">
-              <button type="button" data-period="today" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Hoje</button>
-              <button type="button" data-period="7d" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">7 dias</button>
-              <button type="button" data-period="month" class="hist-period-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700">Este mês</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="hist-summary-bar" class="bg-slate-900 text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
-
-        <div id="hist-load-all-wrap" class="hidden bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-          <span id="hist-load-all-text" class="text-sky-900 font-medium"></span>
-          <button id="btn-load-all-hist" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shrink-0">Carregar tudo</button>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex gap-2 items-center">
+          <input id="hist-search" type="text" placeholder="Buscar placa, responsável ou quem deu baixa..."
+            class="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
+          <select id="hist-filter-svc" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold bg-white">
+            <option value="">Todos serviços</option>
+            <option value="LAVACAO">Lavação</option>
+            <option value="LUBRIFICACAO">Lubrificação</option>
+            <option value="AMBOS">Lavação + Lub.</option>
+          </select>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
@@ -289,14 +252,15 @@
                 <th class="px-4 py-3">Chefe Resp.</th>
                 <th class="px-4 py-3">Pago por</th>
                 <th class="px-4 py-3">Lubrificador</th>
+                <th class="px-4 py-3">Pagamento</th>
                 <th class="px-4 py-3">Vale Banho</th>
+                <th class="px-4 py-3 text-right">Cupom</th>
               </tr>
             </thead>
             <tbody id="hist-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
-
       <!-- ABA: NOTA FISCAL -->
       <section id="tab-nf" class="hidden space-y-4 fade-in">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
@@ -393,25 +357,9 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">Placa</label>
             <input id="edit-plate" type="text" maxlength="8" required class="w-full uppercase font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
           </div>
-          <div id="edit-valor-single-wrap">
+          <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Valor (R$)</label>
             <input id="edit-valor" type="text" inputmode="decimal" required class="w-full font-plate font-bold px-3 py-2 rounded-xl border-2 border-slate-200 text-sm focus:border-slate-900 focus:outline-none">
-          </div>
-        </div>
-        <div id="edit-valor-dual-wrap" class="hidden space-y-2 p-3 rounded-xl bg-violet-50 border border-violet-200">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lavação (R$)</label>
-              <input id="edit-valor-lav" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-violet-900 mb-1">Valor Lubrificação (R$)</label>
-              <input id="edit-valor-lub" type="text" inputmode="decimal" class="w-full font-plate font-bold px-2.5 py-1.5 rounded-lg border border-violet-300 bg-white text-sm">
-            </div>
-          </div>
-          <div class="flex items-center justify-between pt-1 border-t border-violet-200 text-xs">
-            <span class="font-semibold text-violet-800">Total somado</span>
-            <span id="edit-valor-total" class="font-extrabold text-violet-950">R$ 0,00</span>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -453,6 +401,10 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <h3 id="confirm-title" class="text-base font-bold text-slate-900"></h3>
       <p id="confirm-msg" class="text-sm text-slate-600"></p>
+      <div id="confirm-pay-wrap" class="hidden space-y-1.5">
+        <div class="text-[11px] font-bold uppercase text-slate-500">Forma de pagamento</div>
+        <div id="confirm-pay-methods" class="grid grid-cols-2 gap-2"></div>
+      </div>
       <div class="flex gap-2 justify-end">
         <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
         <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-sm font-bold text-white">Confirmar pagamento</button>
@@ -460,10 +412,34 @@
     </div>
   </div>
 
+  <!-- MODAL COMPROVANTE TÉRMICO -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4 text-emerald-600"></i> Comprovante
+        </h3>
+        <div class="flex items-center gap-1.5">
+          <button id="receipt-w-80" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border">80mm</button>
+          <button id="receipt-w-58" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border">58mm</button>
+          <button id="receipt-close" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="bg-slate-100 rounded-xl p-3 max-h-[60vh] overflow-y-auto flex justify-center">
+        <div id="receipt-preview" class="shadow-md"></div>
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button id="receipt-done" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Fechar</button>
+        <button id="receipt-print-btn" type="button" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i> Imprimir comprovante
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="./js/config.js"></script>
   <script src="./js/utils.js"></script>
   <script src="./js/api.js"></script>
-  <script src="./js/shared.js"></script>
   <script>
     const STATE = {
       cfg: CL_CONFIG.loadAppConfig(),
@@ -471,41 +447,49 @@
       records: [],
       user: null,
       selectedLoginUser: null,
+      service: 'LAVACAO',
       queueFilter: 'ALL',
-      loadAllHistory: false,
-      hasMoreHistory: false,
-      hiddenOlderCount: 0,
-      historyWindowDays: 90
+      confirmAction: null
     };
 
     CL_UTILS.registerSW();
 
-    const askConfirm = CL_UI.initConfirmModal('bg-emerald-600 hover:bg-emerald-700');
-    CL_UI.initPinModal({ getUrl: () => STATE.cfg.url });
-    CL_UI.initHelpModal({ role: 'CAIXA', getCadastros: () => STATE.cadastros });
-    const nfUI = CL_UI.initNotaFiscal({ getRecords: () => STATE.records });
-    CL_UI.initValeLookup({
-      getRecords: () => STATE.records,
-      getValidityDays: () => STATE.cfg.validityDays,
-      large: true
-    });
-    const editUI = CL_UI.initEditModal({
-      isAdmin: false,
-      getUrl: () => STATE.cfg.url,
-      getCadastros: () => STATE.cadastros,
-      onSaved: () => syncData(false)
-    });
-    const formUI = CL_UI.initNewServiceForm({
-      mode: 'caixa',
-      getCfg: () => STATE.cfg,
-      getRecords: () => STATE.records,
-      getCadastros: () => STATE.cadastros,
-      getUser: () => STATE.user,
-      onCreated: async () => {
-        await syncData(false);
-        switchTab('inicio');
+    let selectedPayMethod = 'Pix';
+    function renderPayMethodButtons() {
+      const wrap = document.getElementById('confirm-pay-methods');
+      wrap.innerHTML = CL_UTILS.PAYMENT_METHODS.map(m => {
+        const active = selectedPayMethod === m;
+        return `<button type="button" data-pm="${CL_UTILS.escapeHtml(m)}" class="pm-btn px-3 py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${CL_UTILS.escapeHtml(m)}</button>`;
+      }).join('');
+      wrap.querySelectorAll('.pm-btn').forEach(b => {
+        b.onclick = () => { selectedPayMethod = b.dataset.pm; renderPayMethodButtons(); };
+      });
+    }
+    function askConfirm(title, msg, onOk, opts) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const showPay = !!(opts && opts.showPayment);
+      const pw = document.getElementById('confirm-pay-wrap');
+      if (showPay) {
+        selectedPayMethod = 'Pix';
+        renderPayMethodButtons();
+        pw.classList.remove('hidden');
+      } else {
+        pw.classList.add('hidden');
       }
-    });
+      STATE.confirmAction = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    document.getElementById('confirm-cancel').onclick = () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+    };
+    document.getElementById('confirm-ok').onclick = async () => {
+      const fn = STATE.confirmAction;
+      document.getElementById('confirm-modal').classList.add('hidden');
+      STATE.confirmAction = null;
+      if (fn) await fn();
+    };
 
     function renderLogin() {
       const caixas = STATE.cadastros.filter(c => c.tipo === 'CAIXA');
@@ -548,12 +532,8 @@
       err.classList.add('hidden');
       btn.disabled = true; btn.textContent = 'Verificando...';
       try {
-        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin, { persist: false });
+        const res = await CL_API.login(STATE.cfg.url, STATE.selectedLoginUser.id, pin);
         STATE.user = res.user;
-        if (res.config && res.config.validityDays) {
-          STATE.cfg.validityDays = res.config.validityDays;
-          CL_CONFIG.saveAppConfig(STATE.cfg);
-        }
         enterApp();
         await syncData(false);
       } catch (e) {
@@ -583,10 +563,11 @@
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('header-user-name').textContent = STATE.user.nome;
       document.getElementById('validity-label').textContent = STATE.cfg.validityDays;
-      formUI.populateChefes();
-      formUI.populateLubrificadores();
-      formUI.renderPricePresets();
+      populateChefes();
+      populateLubrificadores();
+      renderPricePresets();
       renderAll();
+      if (window.lucide) lucide.createIcons();
     }
 
     function switchTab(tab) {
@@ -608,11 +589,122 @@
           b.className = 'qfilter-btn px-3 py-1 rounded-lg ' +
             (active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700');
         });
-        renderQueue();
+        renderAll();
       };
     });
 
-    async function syncData(showFeedback = false, forceLoadAll = false) {
+    function renderPricePresets() {
+      const lavPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LAV');
+      const lubPrices = CL_UTILS.getPriceSuggestions(STATE.cadastros, 'PRECO_LUB');
+
+      const buildChips = (list, targetInputId) => list.map(p =>
+        `<button type="button" data-target="${targetInputId}" data-val="${CL_UTILS.formatMoneyInput(p.valor)}"
+          class="preset-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 hover:text-sky-900 border border-slate-200 text-[11px] font-bold text-slate-700 transition">
+          ${CL_UTILS.escapeHtml(p.nome)} · ${CL_UTILS.formatBRL(p.valor)}
+        </button>`
+      ).join('');
+
+      document.getElementById('presets-single').innerHTML =
+        STATE.service === 'LUBRIFICACAO' ? buildChips(lubPrices, 'new-valor') : buildChips(lavPrices, 'new-valor');
+      document.getElementById('presets-dual-lav').innerHTML = buildChips(lavPrices, 'new-valor-lav');
+      document.getElementById('presets-dual-lub').innerHTML = buildChips(lubPrices, 'new-valor-lub');
+
+      document.querySelectorAll('.preset-chip').forEach(btn => {
+        btn.onclick = () => {
+          const inp = document.getElementById(btn.dataset.target);
+          if (inp) {
+            inp.value = btn.dataset.val;
+            updateDualTotal();
+          }
+        };
+      });
+    }
+
+    function setService(code) {
+      STATE.service = code;
+      document.querySelectorAll('.svc-btn').forEach(b => {
+        const active = b.dataset.svc === code;
+        b.classList.toggle('svc-btn-active', active);
+        b.classList.toggle('svc-btn-inactive', !active);
+      });
+      const singleBox = document.getElementById('valor-single-box');
+      const dualBox = document.getElementById('valor-dual-box');
+      const lubBox = document.getElementById('lubrificador-box');
+      if (code === 'AMBOS') {
+        singleBox.classList.add('hidden');
+        dualBox.classList.remove('hidden');
+        lubBox.classList.remove('hidden');
+        updateDualTotal();
+      } else {
+        singleBox.classList.remove('hidden');
+        dualBox.classList.add('hidden');
+        document.getElementById('valor-single-label').textContent = code === 'LUBRIFICACAO' ? 'Valor da Lubrificação (R$)' : 'Valor da Lavação (R$)';
+        lubBox.classList.toggle('hidden', code !== 'LUBRIFICACAO');
+      }
+      renderPricePresets();
+    }
+    document.querySelectorAll('.svc-btn').forEach(b => b.onclick = () => setService(b.dataset.svc));
+
+    function updateDualTotal() {
+      const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
+      const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
+      document.getElementById('new-valor-total').textContent = CL_UTILS.formatBRL(vLav + vLub);
+    }
+    document.getElementById('new-valor-lav').addEventListener('input', updateDualTotal);
+    document.getElementById('new-valor-lub').addEventListener('input', updateDualTotal);
+
+    function checkDuplicatePlateInForm() {
+      const clean = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
+      const warn = document.getElementById('dup-plate-warning');
+      const btn = document.getElementById('new-submit-btn');
+      const activeDup = clean.length >= 7
+        ? STATE.records.find(r => r.plate === clean && CL_UTILS.isActiveInQueue(r.status))
+        : null;
+      if (activeDup) {
+        warn.textContent = `Bloqueado: a placa ${CL_UTILS.formatPlateDisplay(clean)} já está na fila (${CL_UTILS.getStatusLabel(activeDup.status)}).`;
+        warn.classList.remove('hidden');
+        btn.disabled = true;
+      } else {
+        warn.classList.add('hidden');
+        btn.disabled = false;
+      }
+      return Boolean(activeDup);
+    }
+
+    document.getElementById('new-plate').addEventListener('input', e => {
+      const clean = CL_UTILS.normalizePlate(e.target.value);
+      const type = CL_UTILS.detectPlateType(clean);
+      document.getElementById('new-plate-hint').textContent = type ? `Formato detectado: ${type}` : '';
+      checkDuplicatePlateInForm();
+    });
+
+    const CAIXA_CHEFE_KEY = 'controle_lavacoes_caixa_chefe_v6';
+
+    function populateChefes() {
+      const sel = document.getElementById('new-chefe');
+      if (!sel) return;
+      const chefes = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
+      let savedChefe = '';
+      try { savedChefe = localStorage.getItem(CAIXA_CHEFE_KEY) || ''; } catch (e) {}
+      const current = sel.value || savedChefe;
+      sel.innerHTML = '<option value="">Selecione o chefe do turno...</option>' +
+        chefes.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      if (current && chefes.some(c => c.nome === current)) {
+        sel.value = current;
+      }
+      sel.onchange = () => {
+        try { localStorage.setItem(CAIXA_CHEFE_KEY, sel.value); } catch (e) {}
+      };
+    }
+
+    function populateLubrificadores() {
+      const sel = document.getElementById('new-lubrificador');
+      const lubs = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
+      sel.innerHTML = '<option value="">Selecione o lubrificador...</option>' +
+        lubs.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
+    }
+
+    async function syncData(showFeedback = false) {
       const warnEl = document.getElementById('api-warning');
       const loginStatus = document.getElementById('login-sync-status');
       if (!CL_API.hasUrl(STATE.cfg)) {
@@ -625,21 +717,13 @@
         loginStatus.textContent = 'Sincronizando...';
         if (!STATE.user || !CL_CONFIG.loadToken()) {
           const pub = await CL_API.fetchPublicUsers(STATE.cfg.url);
-          const pubUsers = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
-          const pubTuts = Array.isArray(pub.tutorials) ? pub.tutorials : [];
-          STATE.cadastros = pubUsers.concat(pubTuts);
+          STATE.cadastros = pub.users.map(u => ({ id: u.id, tipo: u.tipo, nome: u.nome, pin: '' }));
           CL_CONFIG.saveCadastros(STATE.cadastros);
-          if (pub.config && pub.config.validityDays) {
-            STATE.cfg.validityDays = pub.config.validityDays;
-            CL_CONFIG.saveAppConfig(STATE.cfg);
-          }
-          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado' : 'Atualize o Apps Script';
+          loginStatus.textContent = pub.apiVersion >= 7 ? 'Conectado (segurança v7)' : 'Atualize o Apps Script para v7';
           renderLogin();
           return;
         }
-        if (forceLoadAll) STATE.loadAllHistory = true;
-        CL_UI.updateSyncIndicator('syncing');
-        const data = await CL_API.fetchAll(STATE.cfg.url, { loadAll: STATE.loadAllHistory });
+        const data = await CL_API.fetchAll(STATE.cfg.url);
         if (data.authRequired) {
           CL_CONFIG.clearAuth();
           STATE.user = null;
@@ -649,37 +733,27 @@
           return;
         }
         STATE.records = data.records;
-        STATE.hasMoreHistory = Boolean(data.hasMoreHistory);
-        STATE.hiddenOlderCount = Number(data.hiddenOlderCount) || 0;
-        STATE.historyWindowDays = Number(data.historyWindowDays) || 90;
         if (data.cadastros) {
           STATE.cadastros = data.cadastros;
           CL_CONFIG.saveCadastros(STATE.cadastros);
         }
-        if (data.config && data.config.validityDays) {
-          STATE.cfg.validityDays = data.config.validityDays;
-          CL_CONFIG.saveAppConfig(STATE.cfg);
-          document.getElementById('validity-label').textContent = STATE.cfg.validityDays;
-        }
         if (data.apiVersion > 0 && data.apiVersion < 7) {
-          warnEl.textContent = 'Atenção: o Apps Script está desatualizado. Peça ao Admin para publicar a Nova versão.';
+          warnEl.textContent = 'Atenção: o Apps Script está desatualizado. Peça ao Admin para publicar a Nova versão (v7).';
           warnEl.classList.remove('hidden');
         } else {
           warnEl.classList.add('hidden');
         }
         loginStatus.textContent = 'Conectado à planilha';
         if (STATE.user) {
-          formUI.populateChefes();
-          formUI.populateLubrificadores();
-          formUI.renderPricePresets();
-          formUI.checkDuplicatePlate();
+          populateChefes();
+      populateLubrificadores();
+          renderPricePresets();
+          checkDuplicatePlateInForm();
           renderAll();
         } else {
           renderLogin();
         }
         CL_API.updateOfflineBanner(document.getElementById('offline-banner'), Boolean(data.offline), Number(data.pendingCount) || 0);
-        CL_UI.updateSyncIndicator(data.offline ? 'offline' : 'online', { pendingCount: Number(data.pendingCount) || 0, lastSyncAt: data.offline ? null : Date.now() });
-        CL_UI.notifyOutboxRejected(data.rejectedOutbox);
         if (data.offline) {
           loginStatus.textContent = 'Modo offline (dados locais)';
         } else if (data.syncedCount > 0) {
@@ -688,16 +762,98 @@
         if (showFeedback) CL_UTILS.showToast(data.offline ? 'Sem internet — mostrando dados salvos no aparelho.' : 'Dados atualizados!', data.offline ? 'amber' : 'success');
       } catch (e) {
         loginStatus.textContent = 'Erro ao conectar na planilha';
-        CL_UI.updateSyncIndicator('error');
         if (showFeedback) CL_UTILS.showToast('Falha ao atualizar: ' + e.message, 'error');
       }
     }
     document.getElementById('btn-refresh').onclick = () => syncData(true);
-    document.getElementById('sync-status-pill').onclick = () => syncData(true);
-    document.getElementById('btn-load-all-hist').onclick = () => syncData(true, true);
 
-    function renderQueue() {
+    document.getElementById('new-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!CL_API.hasUrl(STATE.cfg)) {
+        CL_UTILS.showToast('Planilha não conectada. Configure no Admin.', 'error');
+        return;
+      }
+      const plate = CL_UTILS.normalizePlate(document.getElementById('new-plate').value);
+      if (plate.length < 7) {
+        CL_UTILS.showToast('Digite uma placa válida.', 'error');
+        return;
+      }
+      if (checkDuplicatePlateInForm()) {
+        CL_UTILS.showToast('Esta placa já está ativa na fila!', 'error');
+        return;
+      }
+      let valor = 0;
+      let obs = document.getElementById('new-obs').value.trim();
+      if (STATE.service === 'AMBOS') {
+        const vLav = CL_UTILS.parseBRL(document.getElementById('new-valor-lav').value);
+        const vLub = CL_UTILS.parseBRL(document.getElementById('new-valor-lub').value);
+        valor = vLav + vLub;
+        const breakdown = `Lav: ${CL_UTILS.formatBRL(vLav)} | Lub: ${CL_UTILS.formatBRL(vLub)}`;
+        obs = obs ? `${breakdown} — ${obs}` : breakdown;
+      } else {
+        valor = CL_UTILS.parseBRL(document.getElementById('new-valor').value);
+      }
+      if (valor <= 0) {
+        CL_UTILS.showToast('Informe o valor do serviço.', 'error');
+        return;
+      }
+      const chefeSel = document.getElementById('new-chefe');
+      const hasChefes = STATE.cadastros.some(c => c.tipo === 'CHEFE');
+      const chefeResp = chefeSel ? chefeSel.value : '';
+      if (hasChefes && !chefeResp) {
+        CL_UTILS.showToast('Selecione o chefe responsável do turno.', 'amber');
+        return;
+      }
+      try { if (chefeResp) localStorage.setItem(CAIXA_CHEFE_KEY, chefeResp); } catch (e) {}
+      const lubrificador = (STATE.service === 'LUBRIFICACAO' || STATE.service === 'AMBOS')
+        ? document.getElementById('new-lubrificador').value : '';
+      const btn = document.getElementById('new-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+      try {
+        const res = await CL_API.addRecord(STATE.cfg.url, {
+          id: 'lav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          plate,
+          date: new Date().toISOString(),
+          obs,
+          valor,
+          status: 'AGUARDANDO_LAVAGEM',
+          paidAt: '',
+          responsavel: chefeResp,
+          lubrificador,
+          servico: STATE.service
+        });
+        const keptChefe = chefeResp;
+        document.getElementById('new-form').reset();
+        if (document.getElementById('new-chefe')) document.getElementById('new-chefe').value = keptChefe;
+        setService('LAVACAO');
+        document.getElementById('new-plate-hint').textContent = '';
+        document.getElementById('dup-plate-warning').classList.add('hidden');
+        CL_UTILS.showToast(res && res.queued ? 'Salvo offline! Será enviado quando a internet voltar.' : 'Placa adicionada na fila!', res && res.queued ? 'amber' : 'success');
+        await syncData(false);
+        switchTab('inicio');
+      } catch (err) {
+        CL_UTILS.showToast('Erro ao salvar: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>Enviar para a Fila</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+
+    async function advanceStatus(id, nextStatus) {
+      try {
+        const sRes = await CL_API.updateStatus(STATE.cfg.url, id, nextStatus);
+        CL_UTILS.showToast(sRes && sRes.queued ? 'Status salvo offline (pendente sincronizar).' : 'Status atualizado: ' + CL_UTILS.getStatusLabel(nextStatus), sRes && sRes.queued ? 'amber' : 'success');
+        await syncData(false);
+      } catch (err) {
+        CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      }
+    }
+
+    function renderAll() {
       const activeAll = STATE.records.filter(r => CL_UTILS.isActiveInQueue(r.status)).sort((a, b) => new Date(a.date) - new Date(b.date));
+      const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
 
       document.getElementById('qf-all').textContent = activeAll.length;
       document.getElementById('qf-wait').textContent = activeAll.filter(r => r.status === 'AGUARDANDO_LAVAGEM').length;
@@ -730,7 +886,7 @@
               ${nextAct ? `<button type="button" data-adv-id="${CL_UTILS.escapeHtml(r.id)}" data-adv-next="${nextAct.next}"
                 class="btn-adv px-3 py-2 rounded-xl ${nextAct.cls} text-white text-xs font-bold">${nextAct.label}</button>` : ''}
               <button type="button" data-edit-id="${CL_UTILS.escapeHtml(r.id)}" title="Editar lançamento" class="btn-edit-q px-2.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-              <button type="button" data-pay-id="${CL_UTILS.escapeHtml(r.id)}" data-pay-plate="${CL_UTILS.escapeHtml(r.plate)}" data-pay-val="${r.valor}"
+            <button type="button" data-pay-id="${CL_UTILS.escapeHtml(r.id)}" data-pay-plate="${CL_UTILS.escapeHtml(r.plate)}" data-pay-val="${r.valor}"
                 class="btn-pay px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
                 Confirmar Pagamento
               </button>
@@ -739,66 +895,43 @@
         }).join('')
         : '<div class="p-8 text-center text-xs text-slate-400">Nenhum veículo nesta etapa.</div>';
 
-      CL_UI.bindAdvanceButtons({ getUrl: () => STATE.cfg.url, onUpdated: () => syncData(false) });
-
-      document.querySelectorAll('.btn-edit-q').forEach(btn => {
-        btn.onclick = () => {
-          const rec = STATE.records.find(x => String(x.id) === String(btn.dataset.editId));
-          if (rec) editUI.open(rec);
-        };
+      document.querySelectorAll('.btn-adv').forEach(btn => {
+        btn.onclick = () => advanceStatus(btn.dataset.advId, btn.dataset.advNext);
       });
-
       document.querySelectorAll('.btn-pay').forEach(btn => {
         btn.onclick = () => {
           const id = btn.dataset.payId, plate = btn.dataset.payPlate, val = Number(btn.dataset.payVal);
+          const origRec = STATE.records.find(r => r.id === id);
           askConfirm('Confirmar pagamento', `Confirmar o pagamento de ${CL_UTILS.formatPlateDisplay(plate)} (${CL_UTILS.formatBRL(val)}) em nome de ${STATE.user.nome}?`, async () => {
+            const formaPgto = selectedPayMethod;
             try {
-              const pRes = await CL_API.confirmPayment(STATE.cfg.url, id, STATE.user.nome);
+              const pRes = await CL_API.confirmPayment(STATE.cfg.url, id, STATE.user.nome, formaPgto);
               CL_UTILS.showToast(pRes && pRes.queued ? 'Pagamento salvo offline (pendente sincronizar).' : 'Pagamento confirmado!', pRes && pRes.queued ? 'amber' : 'success');
+              const paidRec = Object.assign({}, origRec || { id, plate, valor: val }, {
+                status: 'PAGO',
+                pagoPor: STATE.user.nome,
+                paidAt: new Date().toISOString(),
+                formaPgto
+              });
+              openReceiptModal(paidRec);
               await syncData(false);
             } catch (err) {
               CL_UTILS.showToast('Erro: ' + err.message, 'error');
             }
-          });
+          }, { showPayment: true });
         };
       });
 
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function renderHistorico() {
-      const wrap = document.getElementById('hist-load-all-wrap');
-      if (STATE.hasMoreHistory && STATE.hiddenOlderCount > 0) {
-        document.getElementById('hist-load-all-text').textContent =
-          `Mostrando os últimos ${STATE.historyWindowDays} dias (+${STATE.hiddenOlderCount} registros antigos).`;
-        wrap.classList.remove('hidden');
-      } else {
-        wrap.classList.add('hidden');
-      }
-
-      const paid = STATE.records.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date));
-      const q = document.getElementById('hist-search').value.trim();
+      const q = document.getElementById('hist-search').value.trim().toUpperCase();
       const svc = document.getElementById('hist-filter-svc').value;
-      const { from, to } = dateFilterUI.getRange();
       const filtered = paid.filter(r => {
         if (svc && r.servico !== svc) return false;
-        if (!CL_UTILS.matchesDateRange(r.paidAt || r.date, from, to)) return false;
-        return CL_UTILS.matchesSearch(r, q);
+        if (!q) return true;
+        return r.plate.includes(q)
+          || (r.responsavel || '').toUpperCase().includes(q)
+          || (r.pagoPor || '').toUpperCase().includes(q)
+          || (r.lubrificador || '').toUpperCase().includes(q);
       });
-
-      const lavQ = filtered.filter(r => r.servico === 'LAVACAO').length;
-      const lubQ = filtered.filter(r => r.servico === 'LUBRIFICACAO').length;
-      const ambQ = filtered.filter(r => r.servico === 'AMBOS').length;
-      const summaryEl = document.getElementById('hist-summary-bar');
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
-            <strong class="text-white">${filtered.length} ${filtered.length === 1 ? 'serviço pago' : 'serviços pagos'}</strong>
-            <span>Lavação: <strong class="text-emerald-300">${lavQ}</strong></span>
-            <span>Lub.: <strong class="text-sky-300">${lubQ}</strong></span>
-            <span>Os dois: <strong class="text-violet-300">${ambQ}</strong></span>
-          </div>`;
-      }
 
       document.getElementById('hist-table-body').innerHTML = filtered.length
         ? filtered.slice(0, 200).map(r => {
@@ -811,32 +944,62 @@
                 <td class="px-4 py-3 text-slate-700">${CL_UTILS.escapeHtml(r.responsavel || '—')}</td>
                 <td class="px-4 py-3 text-slate-700 font-medium">${CL_UTILS.escapeHtml(r.pagoPor || '—')}</td>
                 <td class="px-4 py-3 text-slate-700">${CL_UTILS.escapeHtml(r.lubrificador || '—')}</td>
+                <td class="px-4 py-3 text-slate-700 text-xs font-semibold">${CL_UTILS.escapeHtml(r.formaPgto || '—')}</td>
                 <td class="px-4 py-3"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${ok ? 'Liberado' : 'Expirado'}</span></td>
+                <td class="px-4 py-3 text-right">
+                  <button type="button" data-print-id="${CL_UTILS.escapeHtml(r.id)}" class="btn-print-rec p-1.5 rounded-lg text-slate-600 hover:bg-emerald-50 hover:text-emerald-700" title="Imprimir comprovante">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                  </button>
+                </td>
               </tr>`;
           }).join('')
-        : '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
-    }
+        : '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
 
-    function renderAll() {
-      renderQueue();
-      renderHistorico();
-      nfUI.render();
+      document.querySelectorAll('.btn-print-rec').forEach(b => {
+        b.onclick = () => {
+          const rec = STATE.records.find(r => r.id === b.dataset.printId);
+          if (rec) openReceiptModal(rec);
+        };
+      });
+      if (window.lucide) lucide.createIcons();
     }
+    document.getElementById('hist-search').addEventListener('input', renderAll);
+    document.getElementById('hist-filter-svc').addEventListener('change', renderAll);
 
-    const dateFilterUI = CL_UI.initDateFilter({
-      onChange: renderHistorico,
-      onMaybeNeedAll(fromYmd) {
-        if (!STATE.hasMoreHistory || STATE.loadAllHistory || !navigator.onLine) return;
-        const [y, m, d] = fromYmd.split('-').map(Number);
-        const cutoff = Date.now() - STATE.historyWindowDays * 86400000;
-        if (new Date(y, m - 1, d).getTime() < cutoff) {
-          syncData(false, true);
-        }
+    function checkVale() {
+      const plate = CL_UTILS.normalizePlate(document.getElementById('lookup-plate').value);
+      const resEl = document.getElementById('lookup-result');
+      if (plate.length < 7) {
+        resEl.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold max-w-xl';
+        resEl.textContent = 'Digite uma placa completa para consultar.';
+        resEl.classList.remove('hidden');
+        return;
       }
-    });
+      const matches = STATE.records.filter(r => r.plate === plate);
+      const lastPaid = matches.filter(r => r.status === 'PAGO').sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))[0];
+      const pending = matches.find(r => CL_UTILS.isActiveInQueue(r.status));
 
-    document.getElementById('hist-search').addEventListener('input', CL_UTILS.debounce(renderHistorico, 120));
-    document.getElementById('hist-filter-svc').addEventListener('change', renderHistorico);
+      if (lastPaid && CL_UTILS.isEligible(lastPaid, STATE.cfg.validityDays)) {
+        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
+        resEl.className = 'p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">VALE BANHO LIBERADO</p><p class="text-xs">Último pagamento: <strong>${CL_UTILS.formatDateTimeBR(lastPaid.paidAt || lastPaid.date)}</strong> (${CL_UTILS.formatElapsedLabel(days)}).</p>`;
+      } else if (pending) {
+        resEl.className = 'p-4 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">EM ANDAMENTO (${CL_UTILS.getStatusLabel(pending.status).toUpperCase()})</p><p class="text-xs">Esta placa está na fila (${CL_UTILS.getServiceLabel(pending.servico)}). Confirme o pagamento na fila acima para liberar o vale.</p>`;
+      } else if (lastPaid) {
+        const days = CL_UTILS.getDaysElapsed(lastPaid.paidAt || lastPaid.date);
+        resEl.className = 'p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-extrabold">VALE BANHO EXPIRADO</p><p class="text-xs">Último pagamento há ${days} dias (prazo máximo: ${STATE.cfg.validityDays} dias).</p>`;
+      } else {
+        resEl.className = 'p-4 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 space-y-1 max-w-xl';
+        resEl.innerHTML = `<p class="text-base font-bold">Placa não encontrada</p><p class="text-xs">Nenhum serviço pago registrado para ${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(plate))}.</p>`;
+      }
+      resEl.classList.remove('hidden');
+    }
+    document.getElementById('lookup-btn').onclick = checkVale;
+    document.getElementById('lookup-plate').addEventListener('keydown', e => {
+      if (e.key === 'Enter') checkVale();
+    });
 
     const saved = CL_CONFIG.loadSession();
     if (saved && saved.tipo === 'CAIXA' && CL_CONFIG.loadToken()) {
@@ -846,16 +1009,249 @@
       renderLogin();
     }
     syncData(false);
-    CL_UI.startSmartPolling(() => { if (STATE.user) return syncData(false); }, 30000);
+    setInterval(() => { if (STATE.user) syncData(false); }, 30000);
+    const closePinModal = () => {
+      document.getElementById('pin-modal').classList.add('hidden');
+      document.getElementById('pin-form').reset();
+      document.getElementById('pin-error').classList.add('hidden');
+    };
+    document.getElementById('btn-change-pin').onclick = () => {
+      document.getElementById('pin-modal').classList.remove('hidden');
+      document.getElementById('pin-old').focus();
+      if (window.lucide) lucide.createIcons();
+    };
+    document.getElementById('pin-close').onclick = closePinModal;
+    document.getElementById('pin-cancel').onclick = closePinModal;
+    document.getElementById('pin-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('pin-error');
+      const oldPin = document.getElementById('pin-old').value.trim();
+      const newPin = document.getElementById('pin-new').value.trim();
+      const confPin = document.getElementById('pin-confirm').value.trim();
+      errEl.classList.add('hidden');
+      if (newPin.length < 4) {
+        errEl.textContent = 'A nova senha deve ter pelo menos 4 dígitos.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPin !== confPin) {
+        errEl.textContent = 'As senhas novas não coincidem.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('pin-save-btn');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try {
+        await CL_API.changeMyPin(STATE.cfg.url, oldPin, newPin);
+        closePinModal();
+        CL_UTILS.showToast('Senha alterada com sucesso!', 'success');
+      } catch (err) {
+        errEl.textContent = err.message || 'Erro ao alterar senha.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Salvar senha';
+      }
+    });
+
+    const NF_SELECTED = new Set();
+
+    function getNfSelectedRecords() {
+      return STATE.records.filter(r => NF_SELECTED.has(String(r.id)))
+        .sort((a, b) => new Date(a.paidAt || a.date) - new Date(b.paidAt || b.date));
+    }
+
+    function updateNfOutput() {
+      const sel = getNfSelectedRecords();
+      const outEl = document.getElementById('nf-output');
+      const cntEl = document.getElementById('nf-sel-count');
+      if (!outEl || !cntEl) return;
+      cntEl.textContent = sel.length;
+      outEl.value = sel.length ? CL_UTILS.buildInvoiceText(sel, false) : '';
+    }
+
+    function renderNfList() {
+      const listEl = document.getElementById('nf-list');
+      const searchEl = document.getElementById('nf-search');
+      if (!listEl || !searchEl) return;
+      const q = searchEl.value.trim().toUpperCase();
+      const sorted = STATE.records.slice()
+        .sort((a, b) => new Date(b.paidAt || b.date) - new Date(a.paidAt || a.date))
+        .filter(r => !q || r.plate.includes(q) || (r.obs || '').toUpperCase().includes(q));
+      if (!sorted.length) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">Nenhum serviço encontrado.</div>';
+        updateNfOutput();
+        return;
+      }
+      listEl.innerHTML = sorted.slice(0, 120).map(r => {
+        const checked = NF_SELECTED.has(String(r.id));
+        return `
+          <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 ${checked ? 'bg-emerald-50/70' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" data-nf-id="${CL_UTILS.escapeHtml(r.id)}" ${checked ? 'checked' : ''} class="nf-chk w-4 h-4 accent-emerald-600 shrink-0">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-plate font-bold text-xs px-2 py-0.5 mercosul-badge">${CL_UTILS.escapeHtml(CL_UTILS.formatPlateDisplay(r.plate))}</span>
+                  ${CL_UTILS.getServiceBadgeHtml(r.servico)}
+                  ${CL_UTILS.getStatusBadgeHtml(r.status)}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${CL_UTILS.formatDateTimeBR(r.paidAt || r.date)}${r.obs ? ' · ' + CL_UTILS.escapeHtml(r.obs) : ''}</p>
+              </div>
+            </div>
+            <span class="text-xs font-extrabold text-slate-900 shrink-0">${CL_UTILS.formatBRL(r.valor)}</span>
+          </label>`;
+      }).join('');
+      listEl.querySelectorAll('.nf-chk').forEach(chk => {
+        chk.onchange = () => {
+          if (chk.checked) NF_SELECTED.add(String(chk.dataset.nfId));
+          else NF_SELECTED.delete(String(chk.dataset.nfId));
+          renderNfList();
+        };
+      });
+      updateNfOutput();
+    }
+
+    document.getElementById('nf-search').addEventListener('input', renderNfList);
+    document.getElementById('nf-clear-sel').onclick = () => { NF_SELECTED.clear(); renderNfList(); };
+    document.getElementById('nf-copy-full').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, false));
+      CL_UTILS.showToast('Descrição copiada!', 'success');
+    };
+    document.getElementById('nf-copy-line').onclick = async () => {
+      const sel = getNfSelectedRecords();
+      if (!sel.length) { CL_UTILS.showToast('Selecione pelo menos um serviço.', 'amber'); return; }
+      await CL_UTILS.copyText(CL_UTILS.buildInvoiceText(sel, true));
+      CL_UTILS.showToast('Resumo em 1 linha copiado!', 'success');
+    };
+
+    const _origRenderAll = renderAll;
+    renderAll = function() {
+      _origRenderAll();
+      renderNfList();
+    };
+
+    function openEditModal(rec) {
+      document.getElementById('edit-id').value = rec.id;
+      document.getElementById('edit-status').value = CL_UTILS.normalizeStatus(rec.status);
+      document.getElementById('edit-plate').value = rec.plate;
+      document.getElementById('edit-valor').value = CL_UTILS.formatMoneyInput(rec.valor);
+      document.getElementById('edit-servico').value = rec.servico || 'LAVACAO';
+      document.getElementById('edit-obs').value = rec.obs || '';
+
+      const respSel = document.getElementById('edit-resp');
+      const chefesList = STATE.cadastros.filter(c => c.tipo === 'CHEFE');
+      respSel.innerHTML = '<option value="">— Sem chefe —</option>' +
+        chefesList.map(c => `<option value="${CL_UTILS.escapeHtml(c.nome)}">${CL_UTILS.escapeHtml(c.nome)}</option>`).join('');
+      if (rec.responsavel && !chefesList.some(c => c.nome === rec.responsavel)) {
+        respSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.responsavel)}">${CL_UTILS.escapeHtml(rec.responsavel)}</option>`;
+      }
+      respSel.value = rec.responsavel || '';
+
+      const lubSel = document.getElementById('edit-lub');
+      const lubsList = STATE.cadastros.filter(c => c.tipo === 'LUBRIFICADOR');
+      lubSel.innerHTML = '<option value="">— Nenhum —</option>' +
+        lubsList.map(l => `<option value="${CL_UTILS.escapeHtml(l.nome)}">${CL_UTILS.escapeHtml(l.nome)}</option>`).join('');
+      if (rec.lubrificador && !lubsList.some(l => l.nome === rec.lubrificador)) {
+        lubSel.innerHTML += `<option value="${CL_UTILS.escapeHtml(rec.lubrificador)}">${CL_UTILS.escapeHtml(rec.lubrificador)}</option>`;
+      }
+      lubSel.value = rec.lubrificador || '';
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    const closeEditModal = () => document.getElementById('edit-modal').classList.add('hidden');
+    document.getElementById('edit-close').onclick = closeEditModal;
+    document.getElementById('edit-cancel').onclick = closeEditModal;
+    document.getElementById('edit-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const plate = CL_UTILS.normalizePlate(document.getElementById('edit-plate').value);
+      const valor = CL_UTILS.parseBRL(document.getElementById('edit-valor').value);
+      if (plate.length < 7) { CL_UTILS.showToast('Digite uma placa válida.', 'error'); return; }
+      if (valor <= 0) { CL_UTILS.showToast('Informe um valor válido.', 'error'); return; }
+      const btn = document.getElementById('edit-save-btn');
+      btn.disabled = true; btn.textContent = 'Salvando...';
+      try {
+        const res = await CL_API.editRecord(STATE.cfg.url, {
+          id,
+          plate,
+          valor,
+          servico: document.getElementById('edit-servico').value,
+          status: document.getElementById('edit-status').value,
+          responsavel: document.getElementById('edit-resp').value,
+          lubrificador: document.getElementById('edit-lub').value,
+          obs: document.getElementById('edit-obs').value.trim()
+        });
+        closeEditModal();
+        CL_UTILS.showToast(res && res.queued ? 'Edição salva offline (pendente sincronizar).' : 'Lançamento atualizado!', res && res.queued ? 'amber' : 'success');
+        await syncData(false);
+      } catch (err) {
+        CL_UTILS.showToast('Erro: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Salvar alterações';
+      }
+    });
+
+    function bindQueueEditButtons() {
+      document.querySelectorAll('.btn-edit-q').forEach(btn => {
+        btn.onclick = () => {
+          const rec = STATE.records.find(x => String(x.id) === String(btn.dataset.editId));
+          if (rec) openEditModal(rec);
+        };
+      });
+    }
+
+    const _origRenderAllForEdit = renderAll;
+    renderAll = function() {
+      _origRenderAllForEdit();
+      bindQueueEditButtons();
+    };
 
     window.addEventListener('online', () => {
       CL_UTILS.showToast('Internet voltou! Sincronizando...', 'success');
       syncData(false);
     });
+    let currentReceiptRec = null;
+    let currentReceiptWidth = null;
+    function getReceiptCfg() {
+      const cfg = CL_UTILS.loadReceiptConfig(STATE.cadastros);
+      if (currentReceiptWidth) cfg.largura = currentReceiptWidth;
+      return cfg;
+    }
+    function refreshReceiptPreview() {
+      if (!currentReceiptRec) return;
+      const cfg = getReceiptCfg();
+      const b80 = document.getElementById('receipt-w-80');
+      const b58 = document.getElementById('receipt-w-58');
+      if (b80 && b58) {
+        b80.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border ' + (cfg.largura === '80mm' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200');
+        b58.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border ' + (cfg.largura === '58mm' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200');
+      }
+      document.getElementById('receipt-preview').innerHTML = CL_UTILS.buildReceiptHtml(currentReceiptRec, cfg);
+    }
+    function openReceiptModal(rec) {
+      currentReceiptRec = rec;
+      const baseCfg = CL_UTILS.loadReceiptConfig(STATE.cadastros);
+      currentReceiptWidth = baseCfg.largura || '80mm';
+      refreshReceiptPreview();
+      document.getElementById('receipt-modal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+      currentReceiptRec = null;
+    }
+    document.getElementById('receipt-close').onclick = closeReceiptModal;
+    document.getElementById('receipt-done').onclick = closeReceiptModal;
+    document.getElementById('receipt-w-80').onclick = () => { currentReceiptWidth = '80mm'; refreshReceiptPreview(); };
+    document.getElementById('receipt-w-58').onclick = () => { currentReceiptWidth = '58mm'; refreshReceiptPreview(); };
+    document.getElementById('receipt-print-btn').onclick = () => {
+      if (currentReceiptRec) CL_UTILS.printReceipt(currentReceiptRec, getReceiptCfg());
+    };
+
     window.addEventListener('offline', () => {
-      const pend = CL_API.getPendingCount();
-      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, pend);
-      CL_UI.updateSyncIndicator('offline', { pendingCount: pend });
+      CL_API.updateOfflineBanner(document.getElementById('offline-banner'), true, CL_API.getPendingCount());
     });
   </script>
 </body>
